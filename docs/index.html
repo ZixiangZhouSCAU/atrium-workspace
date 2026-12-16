@@ -1,0 +1,874 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Atrium — 面向学习、科研与个人成长的本地优先开源工作台</title>
+    <meta
+      name="description"
+      content="Atrium 是一款 100% 本地优先的开源个人工作台，整合项目管理、思源式实时渲染小记、AI 科研论文研读、成就成长树与个人财务。"
+    />
+    <link rel="icon" type="image/png" href="./icon.png" />
+    <style>
+      :root {
+        --bg: #f6f9fe;
+        --surface: rgba(255, 255, 255, 0.88);
+        --ink: #0f172a;
+        --muted: #475569;
+        --line: rgba(148, 163, 184, 0.24);
+        --accent: #2563eb;
+        --accent-deep: #1d4ed8;
+        --accent-soft: #eff6ff;
+        --shadow-lg: 0 28px 70px rgba(15, 23, 42, 0.11), 0 4px 16px rgba(37, 99, 235, 0.08);
+        --shadow-sm: 0 6px 20px rgba(15, 23, 42, 0.05);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(ellipse 80% 50% at 50% -10%, rgba(37, 99, 235, 0.14), transparent 65%),
+          radial-gradient(circle at 88% 22%, rgba(14, 165, 233, 0.09), transparent 40%),
+          var(--bg);
+        line-height: 1.65;
+        overflow-x: hidden;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .container {
+        width: min(1160px, calc(100% - 40px));
+        margin: 0 auto;
+      }
+
+      /* Top Nav */
+      .nav-wrap {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        backdrop-filter: blur(16px) saturate(160%);
+        background: rgba(246, 249, 254, 0.78);
+        border-bottom: 1px solid var(--line);
+      }
+
+      nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 66px;
+        gap: 16px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+        font-size: 19px;
+        letter-spacing: -0.02em;
+      }
+
+      .brand img {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--muted);
+      }
+
+      .nav-links a:hover {
+        color: var(--accent);
+      }
+
+      .nav-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 9px 18px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        border: 1px solid transparent;
+        transition: all 160ms ease;
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, #2563eb, #1d4ed8);
+        color: #fff;
+        box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+      }
+
+      .btn-primary:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 12px 26px rgba(37, 99, 235, 0.34);
+      }
+
+      .btn-ghost {
+        background: rgba(255, 255, 255, 0.85);
+        border-color: var(--line);
+        color: var(--ink);
+      }
+
+      .btn-ghost:hover {
+        border-color: #93c5fd;
+        color: var(--accent);
+      }
+
+      /* Hero */
+      .hero {
+        padding: 76px 0 48px;
+        text-align: center;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 14px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.9);
+        border: 1px solid #bfdbfe;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--accent-deep);
+        margin-bottom: 22px;
+        box-shadow: 0 2px 10px rgba(37, 99, 235, 0.08);
+      }
+
+      .eyebrow .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #22c55e;
+        box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2);
+      }
+
+      h1 {
+        font-size: clamp(34px, 5vw, 56px);
+        line-height: 1.15;
+        letter-spacing: -0.03em;
+        font-weight: 800;
+        max-width: 860px;
+        margin: 0 auto 20px;
+        background: linear-gradient(135deg, #0f172a 30%, #2563eb 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+
+      .hero-sub {
+        font-size: clamp(16px, 2vw, 19px);
+        color: var(--muted);
+        max-width: 680px;
+        margin: 0 auto 32px;
+      }
+
+      .hero-cta {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 52px;
+      }
+
+      .hero-cta .btn {
+        padding: 13px 26px;
+        font-size: 15px;
+        border-radius: 12px;
+      }
+
+      /* Browser Mockup Frame */
+      .window-frame {
+        position: relative;
+        border-radius: 20px;
+        background: #fff;
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        box-shadow: var(--shadow-lg);
+        overflow: hidden;
+      }
+
+      .window-bar {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 11px 16px;
+        background: #f8fafc;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .window-bar i {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+      }
+
+      .window-bar i:nth-child(1) { background: #fca5a5; }
+      .window-bar i:nth-child(2) { background: #fcd34d; }
+      .window-bar i:nth-child(3) { background: #86efac; }
+
+      .window-bar span {
+        margin-left: 10px;
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 500;
+      }
+
+      .window-frame img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      /* Sections */
+      section {
+        padding: 72px 0;
+      }
+
+      .sec-head {
+        text-align: center;
+        max-width: 680px;
+        margin: 0 auto 44px;
+      }
+
+      .sec-kicker {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: var(--accent);
+        margin-bottom: 10px;
+      }
+
+      .sec-head h2 {
+        font-size: clamp(26px, 3.4vw, 38px);
+        letter-spacing: -0.025em;
+        line-height: 1.22;
+        margin-bottom: 12px;
+      }
+
+      .sec-head p {
+        color: var(--muted);
+        font-size: 15.5px;
+      }
+
+      /* Interactive Showcase */
+      .showcase-tabs {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 28px;
+      }
+
+      .showcase-tabs button {
+        padding: 9px 18px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.85);
+        color: var(--muted);
+        font-size: 13.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 160ms ease;
+      }
+
+      .showcase-tabs button.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+        box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
+      }
+
+      .showcase-grid {
+        display: grid;
+        grid-template-columns: 320px 1fr;
+        gap: 24px;
+        align-items: center;
+      }
+
+      .showcase-info {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 26px;
+        box-shadow: var(--shadow-sm);
+      }
+
+      .showcase-info h3 {
+        font-size: 20px;
+        margin-bottom: 10px;
+      }
+
+      .showcase-info p {
+        font-size: 14px;
+        color: var(--muted);
+        margin-bottom: 18px;
+      }
+
+      .showcase-info ul {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        font-size: 13.5px;
+      }
+
+      .showcase-info li {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+      }
+
+      .showcase-info li::before {
+        content: '✓';
+        color: var(--accent);
+        font-weight: 800;
+      }
+
+      /* Bento Grid */
+      .bento {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 24px;
+        box-shadow: var(--shadow-sm);
+        transition: transform 180ms ease, border-color 180ms ease;
+      }
+
+      .card:hover {
+        transform: translateY(-3px);
+        border-color: #93c5fd;
+      }
+
+      .card-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 11px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        display: grid;
+        place-items: center;
+        font-size: 19px;
+        margin-bottom: 14px;
+      }
+
+      .card h3 {
+        font-size: 16.5px;
+        margin-bottom: 8px;
+      }
+
+      .card p {
+        font-size: 13.5px;
+        color: var(--muted);
+      }
+
+      /* Privacy Comparison */
+      .compare-box {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+
+      .compare-card {
+        border-radius: 20px;
+        padding: 28px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+      }
+
+      .compare-card.highlight {
+        background: linear-gradient(160deg, #0f172a 0%, #1e3a8a 100%);
+        color: #f8fafc;
+        border-color: rgba(147, 197, 253, 0.3);
+        box-shadow: var(--shadow-lg);
+      }
+
+      .compare-card h3 {
+        font-size: 19px;
+        margin-bottom: 14px;
+      }
+
+      .compare-card ul {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        font-size: 14px;
+      }
+
+      .compare-card.highlight li {
+        color: #dbeafe;
+      }
+
+      .compare-card:not(.highlight) li {
+        color: var(--muted);
+      }
+
+      /* Install Box */
+      .install-panel {
+        background: #0f172a;
+        color: #f8fafc;
+        border-radius: 22px;
+        padding: 36px;
+        box-shadow: var(--shadow-lg);
+      }
+
+      .install-grid {
+        display: grid;
+        grid-template-columns: 1fr 1.15fr;
+        gap: 28px;
+        align-items: center;
+      }
+
+      .code-block {
+        position: relative;
+        background: rgba(30, 41, 59, 0.9);
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        border-radius: 14px;
+        padding: 20px;
+        font-family: 'Cascadia Code', Consolas, monospace;
+        font-size: 13.5px;
+        line-height: 1.8;
+        color: #e2e8f0;
+        overflow-x: auto;
+      }
+
+      .copy-btn {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        padding: 5px 11px;
+        border-radius: 8px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        background: rgba(15, 23, 42, 0.7);
+        color: #cbd5e1;
+        font-size: 12px;
+        cursor: pointer;
+      }
+
+      .copy-btn:hover {
+        color: #fff;
+        border-color: #60a5fa;
+      }
+
+      footer {
+        padding: 40px 0 56px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 13.5px;
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+
+      footer .links {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+
+      footer a:hover {
+        color: var(--accent);
+      }
+
+      @media (max-width: 900px) {
+        .nav-links { display: none; }
+        .showcase-grid,
+        .bento,
+        .compare-box,
+        .install-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="nav-wrap">
+      <nav class="container">
+        <a href="#" class="brand">
+          <img src="./icon.png" alt="Atrium" />
+          <span>Atrium</span>
+        </a>
+        <div class="nav-links">
+          <a href="#showcase" data-zh="界面预览" data-en="Showcase">界面预览</a>
+          <a href="#features" data-zh="核心能力" data-en="Features">核心能力</a>
+          <a href="#privacy" data-zh="本地与隐私" data-en="Local-First">本地与隐私</a>
+          <a href="#quickstart" data-zh="快速上手" data-en="Quick Start">快速上手</a>
+        </div>
+        <div class="nav-actions">
+          <button id="langToggle" class="btn btn-ghost" type="button">EN</button>
+          <a
+            class="btn btn-primary"
+            href="https://github.com/ZixiangZhouSCAU/atrium-workspace"
+            target="_blank"
+            rel="noreferrer"
+            data-zh="GitHub 仓库"
+            data-en="GitHub Repo"
+          >
+            GitHub 仓库
+          </a>
+        </div>
+      </nav>
+    </div>
+
+    <main>
+      <section class="hero container">
+        <div class="eyebrow">
+          <span class="dot"></span>
+          <span data-zh="v0.4.0 Alpha · MIT 开源协议 · 100% 本地 SQLite" data-en="v0.4.0 Alpha · MIT License · 100% Local SQLite">
+            v0.4.0 Alpha · MIT 开源协议 · 100% 本地 SQLite
+          </span>
+        </div>
+        <h1
+          data-zh="把科研、知识与生活，装进一个完全属于你的本地工作台"
+          data-en="One local-first workspace for research, knowledge, and personal growth."
+        >
+          把科研、知识与生活，装进一个完全属于你的本地工作台
+        </h1>
+        <p
+          class="hero-sub"
+          data-zh="Atrium 为大学生、硕博研究生与独立开发者打造。融合思源式实时渲染小记、AI 科研论文研读台、成就进度树、个人档案库与财务账本——无云端锁定，数据永远留在你自己的硬盘里。"
+          data-en="Built for students, graduate researchers, and independent builders. Unify live Markdown journals, AI paper research, an advancement growth tree, personal vault, and finance tracking—with zero cloud lock-in."
+        >
+          Atrium 为大学生、硕博研究生与独立开发者打造。融合思源式实时渲染小记、AI 科研论文研读台、成就进度树、个人档案库与财务账本——无云端锁定，数据永远留在你自己的硬盘里。
+        </p>
+        <div class="hero-cta">
+          <a href="#quickstart" class="btn btn-primary" data-zh="立即免费开始 →" data-en="Get Started Free →">
+            立即免费开始 →
+          </a>
+          <a
+            href="https://github.com/ZixiangZhouSCAU/atrium-workspace"
+            target="_blank"
+            rel="noreferrer"
+            class="btn btn-ghost"
+            data-zh="★ 在 GitHub 上 Star"
+            data-en="★ Star on GitHub"
+          >
+            ★ 在 GitHub 上 Star
+          </a>
+        </div>
+
+        <div class="window-frame">
+          <div class="window-bar">
+            <i></i><i></i><i></i>
+            <span>Atrium Desktop · 127.0.0.1 (Local SQLite)</span>
+          </div>
+          <img src="./screenshots/dashboard.png" alt="Atrium Dashboard Preview" />
+        </div>
+      </section>
+
+      <section id="showcase" class="container">
+        <div class="sec-head">
+          <div class="sec-kicker" data-zh="INTERACTIVE TOUR" data-en="INTERACTIVE TOUR">INTERACTIVE TOUR</div>
+          <h2 data-zh="每一处界面，都围绕真实科研与日常流重构" data-en="Every view engineered around real daily workflows">
+            每一处界面，都围绕真实科研与日常流重构
+          </h2>
+          <p data-zh="点击下方标签切换查看 Atrium 核心模块的真实运行界面。" data-en="Click any tab below to inspect live screenshots from Atrium.">
+            点击下方标签切换查看 Atrium 核心模块的真实运行界面。
+          </p>
+        </div>
+
+        <div class="showcase-tabs" id="showcaseTabs">
+          <button type="button" class="active" data-key="dashboard" data-zh="首页工作台" data-en="Dashboard">首页工作台</button>
+          <button type="button" data-key="journal" data-zh="思源式小记" data-en="Live Journal">思源式小记</button>
+          <button type="button" data-key="papers" data-zh="AI 论文研读" data-en="AI Paper Reader">AI 论文研读</button>
+          <button type="button" data-key="roadmap" data-zh="成长成就树" data-en="Growth Tree">成长成就树</button>
+        </div>
+
+        <div class="showcase-grid">
+          <div class="showcase-info" id="showcaseInfo"></div>
+          <div class="window-frame">
+            <div class="window-bar">
+              <i></i><i></i><i></i>
+              <span id="showcaseBar">Atrium — Dashboard</span>
+            </div>
+            <img id="showcaseImg" src="./screenshots/dashboard.png" alt="Atrium Feature Screenshot" />
+          </div>
+        </div>
+      </section>
+
+      <section id="features" class="container">
+        <div class="sec-head">
+          <div class="sec-kicker">CAPABILITIES</div>
+          <h2 data-zh="克制、连贯、可按需开关的模块化体系" data-en="Focused, connected, and modular by design">
+            克制、连贯、可按需开关的模块化体系
+          </h2>
+          <p data-zh="不需要的功能可以在设置中一键隐藏，只留下你每天真正会打开的工作流。" data-en="Hide unused modules anytime in Settings without ever losing your underlying data.">
+            不需要的功能可以在设置中一键隐藏，只留下你每天真正会打开的工作流。
+          </p>
+        </div>
+
+        <div class="bento">
+          <div class="card">
+            <div class="card-icon">✦</div>
+            <h3 data-zh="AI 科研复现与划词问答" data-en="AI Paper Reproduction & Q&A">AI 科研复现与划词问答</h3>
+            <p data-zh="拖入 PDF 或粘贴 arXiv / DOI 秒级解析入库；PDF.js 原生可划词文本层，划词即弹出公式推导、学术翻译与一键存入笔记。" data-en="Drop a PDF or paste an arXiv/DOI link to auto-import. Select text directly on PDF pages to explain equations, translate, or save highlights.">
+              拖入 PDF 或粘贴 arXiv / DOI 秒级解析入库；PDF.js 原生可划词文本层，划词即弹出公式推导、学术翻译与一键存入笔记。
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-icon">⌘</div>
+            <h3 data-zh="思源式无框 Markdown 小记" data-en="SiYuan-Style Live Markdown">思源式无框 Markdown 小记</h3>
+            <p data-zh="所见即所得块级渲染，支持直接勾选待办、/ 斜杠命令、[[双链]] 自动补全、多行粘贴拆块与知识谱图联动。" data-en="Frameless live-preview block editing with clickable tasks, slash commands, [[wikilinks]], multi-line paste, and a force-directed knowledge graph.">
+              所见即所得块级渲染，支持直接勾选待办、/ 斜杠命令、[[双链]] 自动补全、多行粘贴拆块与知识谱图联动。
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-icon">🏆</div>
+            <h3 data-zh="开放式成长成就树" data-en="Advancement Growth Tree">开放式成长成就树</h3>
+            <p data-zh="告别闭环时间线，像游戏成就树一样从起点向右自由延伸教育、竞赛、论文与项目分支，支持拖拽漫游与缩放。" data-en="An open-ended advancement tree branching across education, honors, publications, and projects with free canvas panning and zooming.">
+              告别闭环时间线，像游戏成就树一样从起点向右自由延伸教育、竞赛、论文与项目分支，支持拖拽漫游与缩放。
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-icon">📂</div>
+            <h3 data-zh="个人材料文件夹解析 & Excel 导出" data-en="Folder Auto-Import & Excel Export">个人材料文件夹解析 & Excel 导出</h3>
+            <p data-zh="选择整个证书文件夹自动识别分类、获奖等级与日期批量入库，并支持按类型分 Sheet 一键导出规范 .xlsx 表格。" data-en="Scan entire local folders to auto-classify certificates and IDs, and export clean multi-sheet .xlsx workbooks grouped by category.">
+              选择整个证书文件夹自动识别分类、获奖等级与日期批量入库，并支持按类型分 Sheet 一键导出规范 .xlsx 表格。
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-icon">◈</div>
+            <h3 data-zh="个人财务与动效图表" data-en="Personal Finance & Animated Charts">个人财务与动效图表</h3>
+            <p data-zh="多账户资产负债汇总、首页快捷记一笔、动效分类环形图、消费日历热力图、微信/支付宝账单导入与 AA 报销追踪。" data-en="Track net worth, budgets, quick entries, animated donut breakdowns, calendar heatmaps, bill imports, and split/reimbursement claims.">
+              多账户资产负债汇总、首页快捷记一笔、动效分类环形图、消费日历热力图、微信/支付宝账单导入与 AA 报销追踪。
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-icon">🛡</div>
+            <h3 data-zh="本地隐私脱敏护盾" data-en="Local PII Redaction Shield">本地隐私脱敏护盾</h3>
+            <p data-zh="接入 OpenAI / Gemini / DeepSeek / Ollama 时自动屏蔽身份证、手机号、邮箱与银行卡；备份导出自动剔除 API Key。" data-en="Automatically masks IDs, phone numbers, emails, and bank cards before calling external LLMs, and strips secrets from exported backups.">
+              接入 OpenAI / Gemini / DeepSeek / Ollama 时自动屏蔽身份证、手机号、邮箱与银行卡；备份导出自动剔除 API Key。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="privacy" class="container">
+        <div class="sec-head">
+          <div class="sec-kicker">LOCAL-FIRST ARCHITECTURE</div>
+          <h2 data-zh="你的研究、账单和日记，不该被锁在别人的云端" data-en="Your research, finances, and journals belong on your machine">
+            你的研究、账单和日记，不该被锁在别人的云端
+          </h2>
+        </div>
+
+        <div class="compare-box">
+          <div class="compare-card highlight">
+            <h3 data-zh="Atrium · 本地优先开源工作台" data-en="Atrium · Local-First Open Source">Atrium · 本地优先开源工作台</h3>
+            <ul>
+              <li data-zh="✓ 单文件 SQLite 本地存储，断网也能完整使用" data-en="✓ Single local SQLite database — works fully offline">✓ 单文件 SQLite 本地存储，断网也能完整使用</li>
+              <li data-zh="✓ 全量 19 表 + 附件对称备份恢复，自动剔除密钥" data-en="✓ Symmetric 19-table + attachment backup/restore (secrets excluded)">✓ 全量 19 表 + 附件对称备份恢复，自动剔除密钥</li>
+              <li data-zh="✓ 自由接入任意 OpenAI 兼容模型或本地 Ollama" data-en="✓ Bring your own API key or run 100% locally with Ollama">✓ 自由接入任意 OpenAI 兼容模型或本地 Ollama</li>
+              <li data-zh="✓ MIT 开源协议，永久免费、无订阅墙、代码可审计" data-en="✓ MIT licensed — free forever, auditable, zero paywalls">✓ MIT 开源协议，永久免费、无订阅墙、代码可审计</li>
+            </ul>
+          </div>
+          <div class="compare-card">
+            <h3 data-zh="传统云端多工具拼凑方案" data-en="Fragmented Cloud SaaS Stack">传统云端多工具拼凑方案</h3>
+            <ul>
+              <li data-zh="✕ 笔记、论文、账单、日程分散在 5–7 个付费 App 中" data-en="✕ Notes, papers, bills, and tasks split across 5–7 paid apps">✕ 笔记、论文、账单、日程分散在 5–7 个付费 App 中</li>
+              <li data-zh="✕ 敏感个人档案与私人日记常驻第三方云端服务器" data-en="✕ Sensitive credentials and diaries hosted on third-party servers">✕ 敏感个人档案与私人日记常驻第三方云端服务器</li>
+              <li data-zh="✕ 数据格式封闭，迁移导出困难或需要高阶会员" data-en="✕ Proprietary formats and paywalled export options">✕ 数据格式封闭，迁移导出困难或需要高阶会员</li>
+              <li data-zh="✕ AI 功能按月叠加收费，无法自带本地模型" data-en="✕ Stacked monthly AI subscriptions with no local LLM choice">✕ AI 功能按月叠加收费，无法自带本地模型</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="quickstart" class="container">
+        <div class="install-panel">
+          <div class="install-grid">
+            <div>
+              <div class="sec-kicker" style="color: #93c5fd">QUICK START</div>
+              <h2 style="font-size: 30px; margin-bottom: 12px" data-zh="3 条命令，1 分钟在本地跑起来" data-en="Up and running locally in 60 seconds">
+                3 条命令，1 分钟在本地跑起来
+              </h2>
+              <p style="color: #cbd5e1; font-size: 14.5px; margin-bottom: 22px" data-zh="需要 Node.js >= 22。首次运行默认载入虚构演示数据，随时可在「系统设置 → 数据与备份」一键切换为空白工作台。" data-en="Requires Node.js >= 22. Starts with fictional demo data so you can explore right away, or switch to a blank workspace anytime in Settings.">
+                需要 Node.js >= 22。首次运行默认载入虚构演示数据，随时可在「系统设置 → 数据与备份」一键切换为空白工作台。
+              </p>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap">
+                <a
+                  href="https://github.com/ZixiangZhouSCAU/atrium-workspace/releases"
+                  target="_blank"
+                  rel="noreferrer"
+                  class="btn btn-primary"
+                  data-zh="查看 Releases 发行版"
+                  data-en="View Releases"
+                >
+                  查看 Releases 发行版
+                </a>
+                <a
+                  href="https://github.com/ZixiangZhouSCAU/atrium-workspace/blob/main/README.zh-CN.md"
+                  target="_blank"
+                  rel="noreferrer"
+                  class="btn btn-ghost"
+                  style="background: rgba(255, 255, 255, 0.1); color: #fff; border-color: rgba(255, 255, 255, 0.2)"
+                  data-zh="阅读完整中文文档"
+                  data-en="Read Documentation"
+                >
+                  阅读完整中文文档
+                </a>
+              </div>
+            </div>
+            <div class="code-block">
+              <button class="copy-btn" id="copyCmd" type="button">Copy</button>
+              <pre id="installCode">git clone https://github.com/ZixiangZhouSCAU/atrium-workspace.git
+cd atrium-workspace
+npm install
+npm run dev          # Web: http://localhost:5173
+# or desktop app:
+npm run build &amp;&amp; npm run desktop</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="container">
+      <div>© 2026 Atrium Contributors · MIT License</div>
+      <div class="links">
+        <a href="https://github.com/ZixiangZhouSCAU/atrium-workspace" target="_blank" rel="noreferrer">GitHub</a>
+        <a href="https://github.com/ZixiangZhouSCAU/atrium-workspace/blob/main/PRIVACY.md" target="_blank" rel="noreferrer">Privacy</a>
+        <a href="https://github.com/ZixiangZhouSCAU/atrium-workspace/blob/main/SECURITY.md" target="_blank" rel="noreferrer">Security</a>
+        <a href="https://github.com/ZixiangZhouSCAU/atrium-workspace/blob/main/ROADMAP.md" target="_blank" rel="noreferrer">Roadmap</a>
+        <a href="https://github.com/ZixiangZhouSCAU/atrium-workspace/issues" target="_blank" rel="noreferrer">Issues</a>
+      </div>
+    </footer>
+
+    <script>
+      let lang = 'zh'
+      const SHOWCASE = {
+        dashboard: {
+          img: './screenshots/dashboard.png',
+          bar: 'Atrium — Dashboard',
+          zh: {
+            title: '首页总览：一眼掌控今日节奏',
+            desc: '自定义风景顶栏、整行专属记账总览、默认未来 7 天任务甘特时间轴与双栏立体日记书。',
+            points: ['内置 4 套风景预设并支持上传自定义背景图', '首页直接查看净资产、本月预算与快捷「记一笔」', '甘特图按最先要做的任务置顶，超 3 项自动滑动'],
+          },
+          en: {
+            title: 'Editorial Dashboard: Calm Daily Control',
+            desc: 'Customizable scenery hero, dedicated finance strip, 7-day Gantt timeline, and a 3D open diary book.',
+            points: ['4 built-in scenery presets plus custom local photo upload', 'Net worth, monthly budget progress, and quick entry modal', 'Priority-sorted 7-day Gantt chart with compact scroll window'],
+          },
+        },
+        journal: {
+          img: './screenshots/journal.png',
+          bar: 'Atrium — Daily Journal & Knowledge Graph',
+          zh: {
+            title: '思源式无框实时渲染 Markdown 小记',
+            desc: '告别割裂的左右分屏，直接像在纸面一样流畅写作，随时编织跨项目与论文的双链知识图谱。',
+            points: ['块级即时渲染：标题、代码卡片、可点击待办清单', '输入 / 弹出斜杠命令菜单，输入 [[ 自动补全双链', '右侧实时展示反向链接网络，一键切到 ECharts 知识谱图'],
+          },
+          en: {
+            title: 'SiYuan-Style Live Markdown Journal',
+            desc: 'Write directly on a frameless canvas with live Markdown rendering and bidirectional knowledge links.',
+            points: ['Instant block rendering: headings, code cards, clickable tasks', 'Slash commands (/) and [[wikilink]] autocomplete menu', 'Live backlinks inspector and interactive ECharts knowledge graph'],
+          },
+        },
+        papers: {
+          img: './screenshots/papers.png',
+          bar: 'Atrium — Focused AI Paper Reader',
+          zh: {
+            title: '面向科研复现与找创新点的 AI 论文研读台',
+            desc: '把文献总台与全屏沉浸阅读拆分成两个干净空间，让 AI 真正参与到阅读与推导的每一步。',
+            points: ['拖入 PDF 自动提取元数据，粘贴 arXiv/DOI 一键入库', 'PDF.js 原生可划词文本层，划词即解释公式/翻译/高亮', '六维主动科研拆解 + 思源式 Markdown 研读笔记联动'],
+          },
+          en: {
+            title: 'AI-Native Paper Research Workspace',
+            desc: 'Built for paper reproduction and innovation discovery with a distraction-free two-pane reader.',
+            points: ['Drag-and-drop PDF extraction plus one-click arXiv & DOI import', 'Selectable PDF.js text layer with floating AI explain/translate bar', '6-dimension reproduction digest paired with live Markdown notes'],
+          },
+        },
+        roadmap: {
+          img: './screenshots/roadmap.png',
+          bar: 'Atrium — Growth Advancements & Personal Vault',
+          zh: {
+            title: '成长成就树与智能个人档案库',
+            desc: '以开放式树状成就视角串联教育、竞赛、论文与项目里程碑，并一站式管理全部个人证书材料。',
+            points: ['开放式成就树分支，自由拖拽漫游与缩放查看里程碑', '支持上传本地整个文件夹自动识别分类、日期与等级', '一键按个人材料类型分工作表导出规范 .xlsx 表格'],
+          },
+          en: {
+            title: 'Growth Advancement Tree & Personal Vault',
+            desc: 'Track education, honors, publications, and projects as an open-ended advancement tree.',
+            points: ['Interactive branching advancement canvas with pan & zoom', 'Batch folder upload with automatic categorization & date parsing', 'Export categorized multi-sheet .xlsx spreadsheets in one click'],
+          },
+        },
+      }
+
+      let currentKey = 'dashboard'
+      function renderShowcase() {
+        const item = SHOWCASE[currentKey]
+        const copy = item[lang]
+        document.getElementById('showcaseImg').src = item.img
+        document.getElementById('showcaseBar').textContent = item.bar
+        document.getElementById('showcaseInfo').innerHTML =
+          '<h3>' + copy.title + '</h3><p>' + copy.desc + '</p><ul>' +
+          copy.points.map((p) => '<li>' + p + '</li>').join('') +
+          '</ul>'
+      }
+
+      document.getElementById('showcaseTabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-key]')
+        if (!btn) return
+        currentKey = btn.dataset.key
+        document.querySelectorAll('#showcaseTabs button').forEach((b) => b.classList.toggle('active', b === btn))
+        renderShowcase()
+      })
+
+      document.getElementById('langToggle').addEventListener('click', () => {
+        lang = lang === 'zh' ? 'en' : 'zh'
+        document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'
+        document.getElementById('langToggle').textContent = lang === 'zh' ? 'EN' : '中文'
+        document.querySelectorAll('[data-zh]').forEach((el) => {
+          el.textContent = el.dataset[lang]
+        })
+        renderShowcase()
+      })
+
+      document.getElementById('copyCmd').addEventListener('click', async () => {
+        const text = document.getElementById('installCode').textContent
+        await navigator.clipboard.writeText(text)
+        const btn = document.getElementById('copyCmd')
+        btn.textContent = lang === 'zh' ? '已复制 ✓' : 'Copied ✓'
+        setTimeout(() => (btn.textContent = 'Copy'), 1600)
+      })
+
+      renderShowcase()
+    </script>
+  </body>
+</html>

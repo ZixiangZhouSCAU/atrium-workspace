@@ -12,7 +12,7 @@
 [![Node](https://img.shields.io/badge/Node-%3E%3D22-16A34A.svg)](https://nodejs.org/)
 [![Local-First](https://img.shields.io/badge/数据存储-100%25%20本地%20SQLite-1E3A8A.svg)](PRIVACY.md)
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [开发路线](ROADMAP.md) · [隐私说明](PRIVACY.md) · [参与贡献](CONTRIBUTING.md)
+[产品官网](https://zixiangzhouscau.github.io/atrium-workspace/) · [English](README.md) · [简体中文](README.zh-CN.md) · [开发路线](ROADMAP.md) · [隐私说明](PRIVACY.md) · [参与贡献](CONTRIBUTING.md)
 
 </div>
 

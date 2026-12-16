@@ -1,12 +1,13 @@
 ﻿import { useEffect, useRef } from 'react'
 import { init, use, type ECharts, type EChartsCoreOption, type ECElementEvent } from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
-import { GeoComponent, TooltipComponent, VisualMapComponent } from 'echarts/components'
-import { MapChart, ScatterChart, GraphChart, RadarChart, SankeyChart } from 'echarts/charts'
+import { GeoComponent, TitleComponent, TooltipComponent, VisualMapComponent } from 'echarts/components'
+import { MapChart, ScatterChart, GraphChart, RadarChart, SankeyChart, PieChart } from 'echarts/charts'
 
 use([
   CanvasRenderer,
   GeoComponent,
+  TitleComponent,
   TooltipComponent,
   VisualMapComponent,
   MapChart,
@@ -14,6 +15,7 @@ use([
   GraphChart,
   RadarChart,
   SankeyChart,
+  PieChart,
 ])
 
 export default function EChart({
