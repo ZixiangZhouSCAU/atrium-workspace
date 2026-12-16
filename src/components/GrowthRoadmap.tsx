@@ -9,9 +9,7 @@ import {
   Minus,
   Plus,
   RotateCcw,
-  Sparkles,
   ArrowUpRight,
-  Trophy,
 } from 'lucide-react'
 import type { Data } from '../api'
 import { useI18n } from '../i18n'
@@ -37,14 +35,12 @@ const BRANCHES: Array<{
   labelEn: string
   labelZh: string
   shortZh: string
-  color: string
-  soft: string
   icon: typeof GraduationCap
 }> = [
-  { kind: 'edu', labelEn: 'Education', labelZh: '教育基石', shortZh: '教育', color: '#2563EB', soft: '#EFF6FF', icon: GraduationCap },
-  { kind: 'cert', labelEn: 'Honors', labelZh: '荣誉勋章', shortZh: '证书', color: '#D97706', soft: '#FFFBEB', icon: Award },
-  { kind: 'paper', labelEn: 'Research', labelZh: '科研跃迁', shortZh: '论文', color: '#6366F1', soft: '#EEF2FF', icon: BookOpen },
-  { kind: 'project', labelEn: 'Projects', labelZh: '项目引擎', shortZh: '项目', color: '#0D9488', soft: '#F0FDFA', icon: FolderKanban },
+  { kind: 'edu', labelEn: 'Education', labelZh: '教育基石', shortZh: '教育', icon: GraduationCap },
+  { kind: 'cert', labelEn: 'Honors', labelZh: '荣誉勋章', shortZh: '证书', icon: Award },
+  { kind: 'paper', labelEn: 'Research', labelZh: '科研跃迁', shortZh: '论文', icon: BookOpen },
+  { kind: 'project', labelEn: 'Projects', labelZh: '项目引擎', shortZh: '项目', icon: FolderKanban },
 ]
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v))
@@ -84,7 +80,7 @@ export default function GrowthRoadmap({
         tier: /硕士|博士|Master|PhD/i.test(String(edu.degree || '')) ? 'challenge' : 'goal',
         title: String(edu.school || 'University'),
         subtitle: `${profile.major || ''} · ${edu.degree || 'Bachelor'} (${edu.start}–${edu.end})`,
-        badge: t('Education', '教育里程碑'),
+        badge: t('Education', '教育'),
       })
     }
 
@@ -114,7 +110,7 @@ export default function GrowthRoadmap({
         tier: isTop ? 'challenge' : p.status === 'completed' ? 'goal' : 'task',
         title: p.title,
         subtitle: `${p.venue || 'Research Library'}${p.method ? ' · ' + p.method : ''}${p.rmse != null ? ` · RMSE ${p.rmse} cm` : ''}`,
-        badge: p.status === 'completed' ? t('Mastered', '已精读') : t('Research', '研读中'),
+        badge: p.status === 'completed' ? t('Mastered', '已精读') : t('Reading', '研读中'),
         href: '#papers/' + p.id,
       })
     }
@@ -128,13 +124,12 @@ export default function GrowthRoadmap({
         kind: 'project',
         tier: pr.status === 'completed' ? 'challenge' : 'goal',
         title: pr.title,
-        subtitle: `${pr.category || 'Project'} · ${t('Active workspace', '项目工作区')}`,
+        subtitle: `${pr.category || 'Project'} · ${t('Workspace', '项目工作区')}`,
         badge: pr.category || t('Project', '项目'),
         href: '#projects/' + pr.id,
       })
     }
 
-    // Sort chronologically (earliest -> latest) so advancement tree grows forward from left to right
     list.sort((a, b) => a.date.localeCompare(b.date))
     return list
   }, [profile, items, papers, projects, t])
@@ -142,21 +137,22 @@ export default function GrowthRoadmap({
   const [filterBranch, setFilterBranch] = useState<'all' | BranchKind>('all')
   const [selected, setSelected] = useState<Milestone | null>(null)
   const [hovered, setHovered] = useState<Milestone | null>(null)
-  const [pan, setPan] = useState({ x: 36, y: 24, zoom: 1 })
+  const [pan, setPan] = useState({ x: 32, y: 20, zoom: 1 })
   const [dragging, setDragging] = useState(false)
   const stageRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<{ sx: number; sy: number; ox: number; oy: number; moved: boolean } | null>(null)
 
   const visibleBranches = filterBranch === 'all' ? BRANCHES : BRANCHES.filter((b) => b.kind === filterBranch)
+  const activePreview = hovered || selected
+  const activeBranch = activePreview?.kind || (filterBranch !== 'all' ? filterBranch : null)
 
-  // Compute Minecraft-style orthogonal tree layout (open-ended left -> right, NEVER a closed loop)
   const layout = useMemo(() => {
-    const ROOT_X = 76
-    const BRANCH_X = 236
-    const NODE_START_X = 416
-    const NODE_GAP_X = 144
-    const ROW_GAP_Y = 124
-    const TOP_PAD = 72
+    const ROOT_X = 68
+    const BRANCH_X = 212
+    const NODE_START_X = 376
+    const NODE_GAP_X = 148
+    const ROW_GAP_Y = 116
+    const TOP_PAD = 68
 
     const rows = visibleBranches.map((branch, idx) => {
       const nodes = milestones.filter((m) => m.kind === branch.kind)
@@ -166,8 +162,8 @@ export default function GrowthRoadmap({
 
     const maxCols = Math.max(1, ...rows.map((r) => r.nodes.length))
     const rootY = rows.length ? (rows[0].y + rows[rows.length - 1].y) / 2 : TOP_PAD
-    const width = Math.max(760, NODE_START_X + (maxCols + 1) * NODE_GAP_X + 80)
-    const height = Math.max(embedded ? 360 : 500, TOP_PAD * 2 + Math.max(0, rows.length - 1) * ROW_GAP_Y + 40)
+    const width = Math.max(760, NODE_START_X + (maxCols + 1) * NODE_GAP_X + 72)
+    const height = Math.max(embedded ? 360 : 488, TOP_PAD * 2 + Math.max(0, rows.length - 1) * ROW_GAP_Y + 32)
 
     return { ROOT_X, BRANCH_X, NODE_START_X, NODE_GAP_X, rootY, rows, width, height }
   }, [visibleBranches, milestones, embedded])
@@ -177,14 +173,13 @@ export default function GrowthRoadmap({
     if (!el) return
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
-      setPan((p) => ({ ...p, zoom: clamp(p.zoom * Math.exp(-e.deltaY * 0.0012), 0.55, 1.8) }))
+      setPan((p) => ({ ...p, zoom: clamp(p.zoom * Math.exp(-e.deltaY * 0.0011), 0.55, 1.75) }))
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
   }, [])
 
-  const resetView = () => setPan({ x: 36, y: 24, zoom: 1 })
-  const activePreview = hovered || selected
+  const resetView = () => setPan({ x: 32, y: 20, zoom: 1 })
 
   function openMilestone(m: Milestone) {
     if (m.href) {
@@ -202,23 +197,32 @@ export default function GrowthRoadmap({
   }
 
   return (
-    <div className={`adv-tree ${embedded ? 'embedded' : ''}`}>
-      <header className="adv-head">
-        <div className="adv-title">
-          <Trophy size={18} className="text-[#D97706]" />
-          <strong>{t('Growth Advancements', '成长成就树')}</strong>
-          <span className="adv-count">
-            <Sparkles size={12} />
-            {t(`${milestones.length} Unlocked`, `已解锁 ${milestones.length} 项成就`)}
+    <div className={`adv-shell ${embedded ? 'is-embedded' : ''}`}>
+      <div className="adv-topbar">
+        <div className="adv-heading">
+          <strong className="font-serif-formal">{t('Growth Advancements', '成长成就树')}</strong>
+          <span className="adv-counter tabular-nums">
+            {t(`${milestones.length} unlocked`, `${milestones.length} 项已解锁`)}
           </span>
         </div>
-        <nav className="adv-tabs">
-          <button aria-pressed={filterBranch === 'all'} onClick={() => { setFilterBranch('all'); resetView() }}>
+
+        <div className="adv-filter-row" role="tablist" aria-label={t('Filter branches', '筛选成就分支')}>
+          <button
+            type="button"
+            className="adv-filter-btn"
+            aria-pressed={filterBranch === 'all'}
+            onClick={() => {
+              setFilterBranch('all')
+              resetView()
+            }}
+          >
             {t('All', '全部')}
           </button>
           {BRANCHES.map((b) => (
             <button
+              type="button"
               key={b.kind}
+              className="adv-filter-btn"
               aria-pressed={filterBranch === b.kind}
               onClick={() => {
                 setFilterBranch(b.kind)
@@ -228,12 +232,12 @@ export default function GrowthRoadmap({
               {t(b.labelEn, b.shortZh)}
             </button>
           ))}
-        </nav>
-      </header>
+        </div>
+      </div>
 
       <div
         ref={stageRef}
-        className={`adv-viewport ${dragging ? 'dragging' : ''}`}
+        className={`adv-stage ${dragging ? 'is-dragging' : ''}`}
         onPointerDown={(e) => {
           if (e.button !== 0) return
           if ((e.target as HTMLElement).closest('button')) return
@@ -259,157 +263,131 @@ export default function GrowthRoadmap({
         }}
       >
         <div
-          className="adv-canvas"
+          className="adv-board"
           style={{
             width: layout.width,
             height: layout.height,
             transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${pan.zoom})`,
           }}
         >
-          {/* Orthogonal Minecraft-style advancement connectors (strictly branching tree, never a loop) */}
-          <svg className="adv-lines" width={layout.width} height={layout.height}>
+          <svg className="adv-svg" width={layout.width} height={layout.height}>
             {layout.rows.map(({ branch, nodes, y }) => {
               const midX = (layout.ROOT_X + layout.BRANCH_X) / 2
               const trunkPath = `M ${layout.ROOT_X} ${layout.rootY} H ${midX} V ${y} H ${layout.BRANCH_X}`
-              const lastNodeX = nodes.length
+              const lastX = nodes.length
                 ? layout.NODE_START_X + (nodes.length - 1) * layout.NODE_GAP_X
                 : layout.BRANCH_X
-              const nextLockX = nodes.length
+              const nextX = nodes.length
                 ? layout.NODE_START_X + nodes.length * layout.NODE_GAP_X
                 : layout.NODE_START_X
+              const lit = activeBranch === branch.kind
               return (
                 <g key={branch.kind}>
-                  {/* Outer stroke + inner lit stroke (Minecraft advancement connector feel) */}
-                  <path d={trunkPath} className="adv-line-casing" />
-                  <path d={trunkPath} className="adv-line-core" style={{ stroke: branch.color }} />
+                  <path d={trunkPath} className={`adv-edge ${lit ? 'is-lit' : ''}`} />
                   {nodes.length > 0 && (
-                    <>
-                      <path d={`M ${layout.BRANCH_X} ${y} H ${lastNodeX}`} className="adv-line-casing" />
-                      <path
-                        d={`M ${layout.BRANCH_X} ${y} H ${lastNodeX}`}
-                        className="adv-line-core"
-                        style={{ stroke: branch.color }}
-                      />
-                    </>
+                    <path d={`M ${layout.BRANCH_X} ${y} H ${lastX}`} className={`adv-edge ${lit ? 'is-lit' : ''}`} />
                   )}
-                  {/* Open-ended dashed continuation toward next locked milestone */}
-                  <path d={`M ${lastNodeX} ${y} H ${nextLockX}`} className="adv-line-future" />
+                  <path d={`M ${lastX} ${y} H ${nextX}`} className="adv-edge-future" />
                 </g>
               )
             })}
           </svg>
 
-          {/* Root Origin Node */}
+          {/* Origin Root */}
           <button
             type="button"
-            className="adv-node adv-root"
+            className="adv-node adv-node-root"
             style={{ left: layout.ROOT_X, top: layout.rootY }}
             onClick={() => onProfile?.()}
-            title={t('Starting Point · Master Profile', '启航起点 · 个人档案')}
           >
-            <span className="adv-frame tier-goal" style={{ borderColor: '#2563EB', background: '#EFF6FF' }}>
-              <Compass size={24} className="text-[#2563EB]" />
+            <span className="adv-tile is-origin">
+              <Compass size={19} strokeWidth={1.6} />
             </span>
-            <span className="adv-label">{t('Origin', '启航起点')}</span>
+            <span className="adv-caption">{t('Origin', '启航起点')}</span>
           </button>
 
-          {/* 4 Branch Hubs + Chronological Advancement Nodes + Open-Ended Future Slot */}
+          {/* Open-Ended Advancement Branches */}
           {layout.rows.map(({ branch, nodes, y }, rowIdx) => {
             const BranchIcon = branch.icon
             const futureX = nodes.length
               ? layout.NODE_START_X + nodes.length * layout.NODE_GAP_X
               : layout.NODE_START_X
+            const branchLit = activeBranch === branch.kind
             return (
               <div key={branch.kind}>
                 <button
                   type="button"
-                  className="adv-node adv-hub"
+                  className={`adv-node adv-node-hub ${branchLit ? 'is-lit' : ''}`}
                   style={{ left: layout.BRANCH_X, top: y }}
                   onClick={() => setFilterBranch(filterBranch === branch.kind ? 'all' : branch.kind)}
                 >
-                  <span
-                    className="adv-frame tier-goal"
-                    style={{ borderColor: branch.color, background: branch.soft, color: branch.color }}
-                  >
-                    <BranchIcon size={22} />
+                  <span className="adv-tile is-hub">
+                    <BranchIcon size={18} strokeWidth={1.6} />
                   </span>
-                  <span className="adv-label">
+                  <span className="adv-caption">
                     {t(branch.labelEn, branch.labelZh)}
-                    <small>{nodes.length}</small>
+                    <em className="tabular-nums">{nodes.length}</em>
                   </span>
                 </button>
 
                 {nodes.map((m, colIdx) => {
                   const x = layout.NODE_START_X + colIdx * layout.NODE_GAP_X
                   const isSel = selected?.id === m.id
+                  const isHov = hovered?.id === m.id
                   return (
                     <button
                       type="button"
                       key={m.id}
-                      className={`adv-node adv-item ${isSel ? 'selected' : ''}`}
+                      className={`adv-node ${isSel || isHov ? 'is-active' : ''}`}
                       style={{
                         left: x,
                         top: y,
-                        animationDelay: `${(rowIdx * 4 + colIdx) * 45}ms`,
+                        animationDelay: `${(rowIdx * 3 + colIdx) * 35}ms`,
                       }}
                       onMouseEnter={() => setHovered(m)}
                       onMouseLeave={() => setHovered((cur) => (cur?.id === m.id ? null : cur))}
                       onClick={() => setSelected(m)}
                       onDoubleClick={() => openMilestone(m)}
                     >
-                      <span
-                        className={`adv-frame tier-${m.tier}`}
-                        style={{
-                          borderColor: m.tier === 'challenge' ? '#F59E0B' : branch.color,
-                          background: m.tier === 'challenge' ? 'linear-gradient(135deg, #FFFBEB, #FEF3C7)' : '#FFFFFF',
-                          color: m.tier === 'challenge' ? '#B45309' : branch.color,
-                        }}
-                      >
-                        <BranchIcon size={20} />
-                        {m.tier === 'challenge' && <span className="adv-star" aria-hidden="true">★</span>}
+                      <span className={`adv-tile tier-${m.tier}`}>
+                        <BranchIcon size={17} strokeWidth={1.6} />
                       </span>
-                      <span className="adv-label" title={m.title}>
+                      <span className="adv-caption" title={m.title}>
                         {m.title}
-                        <small>{m.year}</small>
+                        <em className="tabular-nums">{m.year}</em>
                       </span>
                     </button>
                   )
                 })}
 
-                {/* Open-ended next unlockable slot */}
-                <div
-                  className="adv-node adv-locked"
-                  style={{ left: futureX, top: y }}
-                  title={t('Next milestone awaits…', '下一项里程碑待解锁…')}
-                >
-                  <span className="adv-frame tier-locked">
-                    <Lock size={16} />
+                <div className="adv-node is-locked" style={{ left: futureX, top: y }}>
+                  <span className="adv-tile tier-locked">
+                    <Lock size={14} strokeWidth={1.5} />
                   </span>
-                  <span className="adv-label">{t('Next…', '待解锁…')}</span>
+                  <span className="adv-caption">{t('Next', '待解锁')}</span>
                 </div>
               </div>
             )
           })}
         </div>
 
-        {/* Minecraft-style Achievement Tooltip / Inspector Card */}
         {activePreview && (
-          <div className="adv-toast">
-            <div className="adv-toast-head">
-              <span className={`adv-tier-pill tier-${activePreview.tier}`}>
+          <div className="adv-inspector">
+            <div className="adv-inspector-top">
+              <span className={`adv-tier-label tier-${activePreview.tier}`}>
                 {activePreview.tier === 'challenge'
-                  ? t('Challenge Unlocked', '稀有挑战成就')
+                  ? t('Challenge', '稀有挑战')
                   : activePreview.tier === 'goal'
-                    ? t('Goal Reached', '阶段目标达成')
-                    : t('Advancement', '进度成就')}
+                    ? t('Milestone', '阶段目标')
+                    : t('Advancement', '常规成就')}
               </span>
-              <time>{activePreview.date}</time>
+              <time className="tabular-nums">{activePreview.date}</time>
             </div>
-            <strong>{activePreview.title}</strong>
+            <strong className="font-serif-formal">{activePreview.title}</strong>
             <p>{activePreview.subtitle}</p>
-            <div className="adv-toast-foot">
-              <span className="adv-badge">{activePreview.badge}</span>
-              <button type="button" className="adv-open-btn" onClick={() => openMilestone(activePreview)}>
+            <div className="adv-inspector-foot">
+              <span className="adv-meta-tag">{activePreview.badge}</span>
+              <button type="button" className="adv-open-link" onClick={() => openMilestone(activePreview)}>
                 {t('Open', '查看详情')} <ArrowUpRight size={13} />
               </button>
             </div>
@@ -417,32 +395,45 @@ export default function GrowthRoadmap({
         )}
       </div>
 
-      <footer className="adv-foot">
-        <div className="adv-legend">
-          <span>
-            <i className="dot task" /> {t('Task', '常规成就')}
+      <div className="adv-bottombar">
+        <div className="adv-key-row">
+          <span className="adv-key-item">
+            <span className="adv-swatch swatch-task" />
+            {t('Task', '常规成就')}
           </span>
-          <span>
-            <i className="dot goal" /> {t('Goal', '阶段目标')}
+          <span className="adv-key-item">
+            <span className="adv-swatch swatch-goal" />
+            {t('Goal', '阶段目标')}
           </span>
-          <span>
-            <i className="dot challenge" /> {t('Challenge', '稀有挑战')}
+          <span className="adv-key-item">
+            <span className="adv-swatch swatch-challenge" />
+            {t('Challenge', '稀有挑战')}
           </span>
         </div>
-        <div className="adv-controls">
-          <button title={t('Zoom out', '缩小')} onClick={() => setPan((p) => ({ ...p, zoom: clamp(p.zoom * 0.86, 0.55, 1.8) }))}>
-            <Minus size={14} />
+
+        <div className="adv-zoom-row">
+          <button
+            type="button"
+            className="adv-zoom-btn"
+            title={t('Zoom out', '缩小')}
+            onClick={() => setPan((p) => ({ ...p, zoom: clamp(p.zoom * 0.86, 0.55, 1.75) }))}
+          >
+            <Minus size={13} />
           </button>
-          <span className="tabular-nums">{Math.round(pan.zoom * 100)}%</span>
-          <button title={t('Zoom in', '放大')} onClick={() => setPan((p) => ({ ...p, zoom: clamp(p.zoom / 0.86, 0.55, 1.8) }))}>
-            <Plus size={14} />
+          <span className="adv-zoom-val tabular-nums">{Math.round(pan.zoom * 100)}%</span>
+          <button
+            type="button"
+            className="adv-zoom-btn"
+            title={t('Zoom in', '放大')}
+            onClick={() => setPan((p) => ({ ...p, zoom: clamp(p.zoom / 0.86, 0.55, 1.75) }))}
+          >
+            <Plus size={13} />
           </button>
-          <button title={t('Reset view', '重置视角')} onClick={resetView}>
-            <RotateCcw size={14} />
+          <button type="button" className="adv-zoom-btn" title={t('Reset view', '重置视角')} onClick={resetView}>
+            <RotateCcw size={13} />
           </button>
         </div>
-        <small>{t('Drag canvas to pan · Scroll to zoom · Click node to inspect', '拖动画布自由漫游 · 滚轮缩放 · 点击成就查看详情')}</small>
-      </footer>
+      </div>
     </div>
   )
 }

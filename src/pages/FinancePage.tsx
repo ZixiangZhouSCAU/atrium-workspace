@@ -230,7 +230,20 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
     analytics: t('Analysis', '分析'),
     settings: t('Settings', '设置'),
   }
-  const [tab, setTab] = useState<keyof typeof tabs>('ledger')
+  const readHashTab = (): keyof typeof tabs => {
+    const seg = location.hash.slice(1).split('/')[1] as keyof typeof tabs
+    return seg && Object.hasOwn(tabs, seg) ? seg : 'ledger'
+  }
+  const [tab, setTabState] = useState<keyof typeof tabs>(readHashTab)
+  const setTab = (next: keyof typeof tabs) => {
+    setTabState(next)
+    if (location.hash !== '#finance/' + next) location.hash = '#finance/' + next
+  }
+  useEffect(() => {
+    const sync = () => setTabState(readHashTab())
+    window.addEventListener('hashchange', sync)
+    return () => window.removeEventListener('hashchange', sync)
+  }, [])
   const [day, pick] = useState('')
   const [query, search] = useState('')
   const [kind, choose] = useState<'expense' | 'income'>('expense')
@@ -450,14 +463,9 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
   return (
     <>
       <div className="title stageTitle flex-wrap">
-        <h1>{t('Ledger', '记账')}</h1>
-        <div className="seg-tabs">
-          {(Object.keys(tabs) as (keyof typeof tabs)[]).map((k) => (
-            <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>
-              {tabs[k]}
-            </button>
-          ))}
-        </div>
+        <h1>
+          {t('Ledger', '记账')} · {tabs[tab]}
+        </h1>
         {tab !== 'assets' && tab !== 'settings' && (
           <div className="flex items-center gap-1">
             <button aria-label="上个月" className="outlineBtn" onClick={() => moveMonth(-1)}>

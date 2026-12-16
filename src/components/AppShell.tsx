@@ -65,6 +65,7 @@ export default function AppShell() {
   const [settingsTab, setSettingsTab] = useState<'general' | 'appearance' | 'ai' | 'security' | 'data' | 'about'>('general')
   const [aiOpen, setAiOpen] = useState(false)
   const [projectsExpanded, setProjectsExpanded] = useState(false)
+  const [financeExpanded, setFinanceExpanded] = useState(false)
   const [newProjOpen, setNewProjOpen] = useState(false)
   const [locked, setLocked] = useState(false)
   const [authChecked, setAuthChecked] = useState(false)
@@ -77,6 +78,11 @@ export default function AppShell() {
   const key = hash.slice(1).split('/')[0] as Page
   const page = pages.includes(key) ? key : 'home'
   const activeProjectId = page === 'projects' ? Number(hash.slice(1).split('/')[1]) || data?.activeProjects?.[0]?.id : 0
+  const activeFinanceTab = page === 'finance' ? hash.slice(1).split('/')[1] || 'ledger' : ''
+
+  useEffect(() => {
+    if (page === 'finance') setFinanceExpanded(true)
+  }, [page])
 
   function applyAppearance(d: Dashboard) {
     const app = (d as any).appearance
@@ -218,6 +224,53 @@ export default function AppShell() {
                       {!sidebarProjects.length && (
                         <small className="px-2 py-1">{t('Click + to create a project', '点击右侧 + 创建项目')}</small>
                       )}
+                    </div>
+                  )}
+                </div>
+              )
+            }
+            if (p === 'finance') {
+              const financeSub = [
+                ['ledger', t('Bills', '账单')],
+                ['assets', t('Assets', '资产')],
+                ['budget', t('Budget', '预算')],
+                ['claims', t('Claims', '报销与AA')],
+                ['analytics', t('Analysis', '分析')],
+                ['settings', t('Settings', '设置')],
+              ] as const
+              return (
+                <div key={p}>
+                  <div className="nav-proj-wrap">
+                    <button
+                      type="button"
+                      className="nav-row-btn"
+                      aria-current={page === 'finance' ? 'page' : undefined}
+                      onClick={() => {
+                        setFinanceExpanded((v) => !v)
+                        if (page !== 'finance') location.hash = '#finance/ledger'
+                      }}
+                    >
+                      <Icon />
+                      <span className="flex-1 truncate">{pageLabel(p)}</span>
+                      {financeExpanded ? (
+                        <ChevronDown className="!w-3.5 !h-3.5 text-[var(--muted)]" />
+                      ) : (
+                        <ChevronRight className="!w-3.5 !h-3.5 text-[var(--muted)]" />
+                      )}
+                    </button>
+                  </div>
+                  {financeExpanded && (
+                    <div className="nav-proj-sub">
+                      {financeSub.map(([subKey, label]) => (
+                        <a
+                          key={subKey}
+                          href={'#finance/' + subKey}
+                          className={`nav-proj-item ${activeFinanceTab === subKey ? 'active' : ''}`}
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB] flex-none opacity-70" />
+                          <span>{label}</span>
+                        </a>
+                      ))}
                     </div>
                   )}
                 </div>
