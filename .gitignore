@@ -1,0 +1,20 @@
+# Dependencies & build output
+node_modules/
+dist/
+out/
+release/
+
+# Local runtime database, uploads & secrets
+data/
+*.sqlite
+*.sqlite-*
+.env
+.env.*
+*.log
+
+# Local tooling & private drafts
+.codex-bridge/
+design-mockups/
+工作台产品与系统详细设计稿.md
+.DS_Store
+Thumbs.db

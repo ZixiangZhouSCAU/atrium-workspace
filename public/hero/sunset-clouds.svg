@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 440" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#948bb9"/><stop offset=".61" stop-color="#ffb593"/><stop offset="1" stop-color="#ffdfbe"/></linearGradient>
+<linearGradient id="water" x2="0" y2="1"><stop stop-color="#ffdfbe"/><stop offset="1" stop-color="#93799e"/></linearGradient>
+<radialGradient id="halo"><stop stop-color="#fffde1"/><stop offset="1" stop-color="#fff6c7" stop-opacity="0"/></radialGradient>
+<linearGradient id="fog" x2="0" y2="1"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#f6fbff" stop-opacity=".88"/></linearGradient>
+<path id="fir" d="M0 0l-5 19 3-2-7 15 4-2-8 16 6-2-9 16h32L7 44l6 2-8-16 4 2-7-15 3 2Z"/>
+</defs>
+<path fill="url(#sky)" d="M0 0h1600v440H0z"/>
+<circle fill="url(#halo)" cx="980" cy="149" r="301"/>
+<circle fill="#fffde5" cx="980" cy="149" r="37"/>
+<ellipse cx="1301" cy="152" rx="243" ry="6" fill="#fffaf1" opacity=".25"/>
+<ellipse cx="640" cy="115" rx="214" ry="6" fill="#fffaf1" opacity=".25"/>
+<ellipse cx="1397" cy="162" rx="172" ry="8" fill="#fffaf1" opacity=".25"/>
+<ellipse cx="1599" cy="104" rx="298" ry="5" fill="#fffaf1" opacity=".25"/>
+<ellipse cx="907" cy="153" rx="197" ry="7" fill="#fffaf1" opacity=".25"/>
+<ellipse cx="886" cy="117" rx="132" ry="8" fill="#fffaf1" opacity=".25"/>
+<ellipse cx="848" cy="168" rx="295" ry="7" fill="#fffaf1" opacity=".25"/>
+<ellipse cx="81" cy="103" rx="61" ry="2" fill="#fffaf1" opacity=".25"/>
+<ellipse cx="397" cy="86" rx="232" ry="5" fill="#fffaf1" opacity=".25"/>
+<ellipse cx="867" cy="97" rx="57" ry="5" fill="#fffaf1" opacity=".25"/>
+<ellipse cx="1089" cy="92" rx="215" ry="2" fill="#fffaf1" opacity=".25"/>
+<ellipse cx="238" cy="59" rx="228" ry="4" fill="#fffaf1" opacity=".25"/>
+<ellipse cx="1547" cy="54" rx="160" ry="5" fill="#fffaf1" opacity=".25"/>
+<ellipse cx="69" cy="120" rx="215" ry="7" fill="#fffaf1" opacity=".25"/>
+<ellipse cx="175" cy="98" rx="112" ry="7" fill="#fffaf1" opacity=".25"/>
+<ellipse cx="486" cy="69" rx="199" ry="5" fill="#fffaf1" opacity=".25"/>
+<path fill="url(#water)" d="M-100 470V207q40 -158 80 -9q40 -99 80 -7q40 -122 80 -5q40 -114 80 4q40 -68 80 0q40 -159 80 12q40 -61 80 0q40 -76 80 0q40 -79 80 -9q40 -70 80 -4q40 -112 80 9q40 -52 80 -10q40 -86 80 -4q40 -151 80 4q40 -147 80 -5q40 -135 80 -2q40 -159 80 6q40 -81 80 -3q40 -123 80 2q40 -130 80 -12q40 -142 80 -8q40 -117 80 8q40 -82 80 6V470Z"/>
+<path fill="url(#water)" d="M-100 470V248q40 -116 80 8q40 -140 80 12q40 -143 80 -11q40 -54 80 -8q40 -99 80 -11q40 -150 80 -12q40 -66 80 -11q40 -73 80 -6q40 -140 80 -6q40 -100 80 6q40 -71 80 -2q40 -61 80 11q40 -69 80 10q40 -146 80 -5q40 -84 80 8q40 -54 80 5q40 -117 80 -6q40 -153 80 -4q40 -119 80 10q40 -74 80 0q40 -51 80 0q40 -159 80 7q40 -68 80 11V470Z"/>
+<path fill="url(#water)" d="M-100 470V289q40 -80 80 11q40 -153 80 0q40 -122 80 2q40 -92 80 -3q40 -83 80 -1q40 -116 80 2q40 -62 80 3q40 -137 80 4q40 -130 80 10q40 -116 80 5q40 -90 80 6q40 -115 80 -11q40 -50 80 0q40 -68 80 -4q40 -99 80 5q40 -92 80 3q40 -121 80 -10q40 -92 80 6q40 -95 80 -9q40 -136 80 12q40 -73 80 -11q40 -89 80 6q40 -121 80 0V470Z"/>
+<path fill="url(#water)" d="M-100 470V330q40 -111 80 4q40 -158 80 10q40 -155 80 -3q40 -93 80 6q40 -141 80 -5q40 -138 80 1q40 -99 80 1q40 -159 80 4q40 -133 80 12q40 -155 80 3q40 -79 80 8q40 -53 80 6q40 -71 80 11q40 -83 80 9q40 -107 80 -12q40 -111 80 -6q40 -108 80 -4q40 -82 80 0q40 -126 80 0q40 -58 80 -2q40 -102 80 9q40 -146 80 8q40 -60 80 7V470Z"/>
+<path fill="url(#water)" d="M-100 470V371q40 -127 80 -6q40 -96 80 -3q40 -113 80 -6q40 -83 80 -7q40 -80 80 7q40 -120 80 -9q40 -80 80 0q40 -95 80 -9q40 -121 80 -11q40 -92 80 10q40 -118 80 -7q40 -125 80 3q40 -55 80 3q40 -63 80 8q40 -126 80 5q40 -51 80 10q40 -156 80 1q40 -156 80 10q40 -87 80 -11q40 -124 80 -11q40 -132 80 -11q40 -66 80 0q40 -135 80 -5V470Z"/>
+<path fill="url(#water)" d="M-100 470V412q40 -87 80 -3q40 -74 80 -9q40 -135 80 1q40 -126 80 1q40 -144 80 9q40 -136 80 0q40 -110 80 -11q40 -131 80 6q40 -72 80 10q40 -103 80 6q40 -81 80 8q40 -66 80 -4q40 -139 80 -11q40 -137 80 -10q40 -63 80 -12q40 -104 80 -3q40 -111 80 9q40 -51 80 8q40 -113 80 -4q40 -98 80 0q40 -158 80 3q40 -139 80 -9q40 -133 80 8V470Z"/>
+<path fill="none" stroke="#365168" stroke-width="2" d="M1120 90q9 -1 15 7 6-10 16-10"/>
+<path fill="none" stroke="#365168" stroke-width="2" d="M1163 91q9 -1 15 7 6-10 16-10"/>
+<path fill="none" stroke="#365168" stroke-width="2" d="M1206 99q9 -1 15 7 6-10 16-10"/>
+<path fill="none" stroke="#365168" stroke-width="2" d="M1249 85q9 -1 15 7 6-10 16-10"/>
+<path fill="none" stroke="#365168" stroke-width="2" d="M1292 84q9 -1 15 7 6-10 16-10"/>
+</svg>

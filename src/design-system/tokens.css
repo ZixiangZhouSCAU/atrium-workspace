@@ -1,0 +1,48 @@
+/* ==========================================================================
+   Atrium Design System Tokens — Synced from Figma (Atrium / Semantic)
+   Source: https://www.figma.com/design/mR6vYDcqcIBMsNTdPkqRT2
+   ========================================================================== */
+:root {
+  /* Semantic Color Tokens (1:1 from Figma get_variable_defs) */
+  --atrium-canvas: #f3f6fb;
+  --atrium-surface: #f8fafc;
+  --atrium-card: #ffffff;
+  --atrium-ink: #0f172a;
+  --atrium-muted: #64748b;
+  --atrium-line: #e2e8f0;
+  --atrium-accent: #2563eb;
+  --atrium-accent-hover: #1d4ed8;
+  --atrium-accent-deep: #1e3a8a;
+  --atrium-accent-soft: #eff6ff;
+  --atrium-accent-border: #bfdbfe;
+
+  /* 8pt Spatial Scale (Figma Atrium / Semantic) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* Corner Radii (Figma Atrium / Semantic) */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-pill: 999px;
+
+  /* Frosted Glass Elevation & Hairline Sheen */
+  --shadow-glass-sm: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 22px -14px rgba(37, 99, 235, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --shadow-glass-md: 0 4px 12px rgba(15, 23, 42, 0.04), 0 14px 32px -16px rgba(37, 99, 235, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.swiss-kicker {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  line-height: 14px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--pine);
+}

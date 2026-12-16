@@ -1,0 +1,541 @@
+.stageTitle {
+  color: var(--muted);
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 48px;
+}
+.stageTitle h1 {
+  color: var(--ink);
+}
+.stageTitle input {
+  max-width: 155px;
+}
+.financeGrid,
+.careerGrid,
+.jobLeft {
+  display: grid;
+  gap: 16px;
+  min-height: calc(100dvh - 184px);
+}
+.financeGrid {
+  grid-template-columns: minmax(0, 100fr) minmax(0, 62fr);
+  grid-template-rows: max(380px, calc(60dvh - 112px)) minmax(286px, auto);
+}
+.financeGrid section,
+.careerGrid section {
+  padding: 24px;
+  min-width: 0;
+}
+.financeGrid h2 button,
+.careerGrid h2 button {
+  font-size: 13px;
+  font-weight: 400;
+}
+.flow {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  margin-top: 12px;
+}
+.ledger,
+.budgetBars,
+.lanes {
+  flex: 1;
+  overflow: auto;
+  margin-top: 16px;
+}
+.heat {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 7px;
+  text-align: center;
+  flex: 1;
+  margin: 18px 0 10px;
+}
+.heat button,
+.heatKey i {
+  background: var(--surface);
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+.heat button:hover,
+.heat [aria-current] {
+  border-color: var(--pine);
+}
+.heatKey {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 5px;
+}
+.heatKey i {
+  width: 15px;
+  height: 15px;
+  border-radius: 3px;
+}
+.financeGrid [data-tone='future'] {
+  background: white;
+  border-color: var(--line);
+  color: var(--muted);
+}
+.financeGrid [data-tone='1'] {
+  background: #eff6ff;
+}
+.financeGrid [data-tone='2'] {
+  background: #bfdbfe;
+}
+.financeGrid [data-tone='3'] {
+  background: #60a5fa;
+  color: white;
+}
+.financeGrid [data-tone='4'] {
+  background: var(--pine);
+  color: white;
+}
+.ledger-grid {
+  display: grid;
+  grid-template-columns: minmax(320px, 0.92fr) minmax(0, 1.38fr);
+  gap: 16px;
+  height: calc(100dvh - 188px);
+  min-height: 540px;
+}
+.networth-card {
+  background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+  color: white;
+  border-color: #1d4ed8;
+  padding: 20px 22px;
+}
+.acc-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 8px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+.acc-row:hover {
+  background: var(--canvas);
+}
+.acc-row.active {
+  background: var(--tint);
+}
+.day-group {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: white;
+}
+.day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 14px;
+  background: var(--canvas);
+  border-bottom: 1px solid var(--line);
+}
+.bill-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+}
+.bill-badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 8px;
+  flex: none;
+}
+.bill-badge.expense {
+  background: #f1f5f9;
+  color: #334155;
+}
+.bill-badge.income {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+.bill-badge.transfer {
+  background: #dbeafe;
+  color: #1e40af;
+}
+@media (max-width: 1080px) {
+  .ledger-grid {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+}
+.ledger,
+.budgetBars {
+  max-height: max(195px, calc(40dvh - 190px));
+}
+.ledger > div,
+.budgetBars > div > div,
+.quick,
+.jobRow > div {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.ledger > div {
+  min-height: clamp(52px, 7vh, 76px);
+  padding: 8px 0;
+}
+.ledger > div + div {
+  border-top: 1px solid var(--line);
+}
+.ledger button:first-child,
+.ledger span {
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.ledger b,
+.budgetBars b,
+.budgetBars small {
+  margin-left: auto;
+  text-align: right;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.ledger time,
+.ledger button:last-child,
+.status {
+  flex: none;
+}
+.status {
+  font-size: 13px;
+  line-height: 22px;
+  padding: 1px 8px;
+  background: var(--tint);
+  color: var(--pine);
+  border-radius: 6px;
+}
+.budgetBars {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  justify-content: safe space-evenly;
+}
+.budgetBars > div > div {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.budgetBars span {
+  color: var(--muted);
+}
+.budgetBars strong {
+  font-size: clamp(24px, 1.9vw, 36px);
+  line-height: 1.3;
+}
+.budgetBars progress {
+  display: block;
+  margin-top: 8px;
+}
+.budgetBars > div + div progress::-webkit-progress-value {
+  background: var(--muted);
+}
+.quick button {
+  white-space: nowrap;
+  color: var(--pine);
+}
+.stageForm {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.stageForm select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 10px;
+}
+.stageForm .wide {
+  grid-column: 1/-1;
+}
+.careerGrid {
+  grid-template-columns: minmax(0, 104fr) minmax(0, 58fr);
+}
+.jobLeft {
+  grid-template-rows: max(328px, calc(44dvh - 84px)) minmax(368px, 1fr);
+}
+.lanes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(125px, 1fr));
+  margin-inline: -12px;
+}
+.lanes > div {
+  padding: 0 10px;
+}
+.lanes > div + div {
+  border-left:0;
+}
+.lanes h3,
+#cv h3 {
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.jobRow {
+  border-left:0;
+  padding: 7px 8px;
+  position: relative;
+}
+.jobLabel {
+  text-align: left;
+  width: 100%;
+  overflow-wrap: anywhere;
+  border-radius: 0;
+}
+.jobLabel small {
+  display: block;
+}
+.jobLabel:hover {
+  background: transparent;
+}
+.selectedJob {
+  border-color: var(--pine);
+  background: var(--tint);
+}
+.jobRow > div {
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+  height: 22px;
+}
+.jobRow svg.lucide {
+  width: 14px;
+}
+@media (hover: hover) {
+  .jobRow:not(:hover, :focus-within) > div {
+    opacity: 0;
+  }
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 13px;
+  margin-top: 8px;
+}
+.comparison {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: stretch;
+  gap: 16px;
+  flex: 1;
+  margin-top: 10px;
+  container-type: inline-size;
+}
+.radar {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  min-width: 0;
+}
+.radar > div {
+  flex: 1;
+  min-height: 230px;
+}
+.radar small {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+.radar span:before {
+  content: '';
+  display: inline-block;
+  width: 24px;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-top: 2px solid;
+  border-color: inherit;
+}
+.radar span:nth-child(2):before {
+  border-top-style: dashed;
+}
+.radar span:nth-child(3):before {
+  border-top-style: dotted;
+}
+.matrix {
+  overflow: auto;
+  align-self: center;
+}
+.matrix table {
+  text-align: right;
+  width: 100%;
+  white-space: nowrap;
+}
+.matrix th,
+.matrix td {
+  height: clamp(38px, 4.5vh, 52px);
+}
+.matrix tr > :first-child {
+  text-align: left;
+}
+.matrix thead {
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+.matrix tfoot {
+  border-top: 1px solid var(--line);
+}
+.matrix input {
+  width: 4ch;
+  text-align: right;
+  appearance: textfield;
+  border-radius: 4px;
+}
+.matrix input:hover {
+  background: var(--surface);
+}
+.matrix input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.preview {
+  min-width: 0;
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+.preview h2 {
+  flex-wrap: wrap;
+}
+#cv {
+  margin-top: 16px;
+  background: white;
+  border: 1px solid var(--line);
+  padding: 6%;
+  aspect-ratio: 210/297;
+  font-size: clamp(13px, 2.8cqw, 17px);
+  line-height: 1.6;
+}
+#cv h1 {
+  font-size: 1.9em;
+  margin-bottom: 6px;
+}
+#cv h1 + div {
+  font-size: 1.15em;
+}
+#cv small {
+  font-size: 0.88em;
+}
+#cv small ~ div {
+  padding-top: 1em;
+  margin-top: 1em;
+  border-top: 1px solid var(--line);
+  break-inside: avoid;
+}
+#cv h3 {
+  font-size: 1.06em;
+}
+.targeted {
+  border-left:0;
+  padding-left: 10px;
+}
+@media (max-width: 1500px) {
+  .lanes {
+    font-size: 14px;
+  }
+  .lanes > div {
+    padding: 0 5px;
+  }
+  .matrix {
+    font-size: 13px;
+  }
+  .comparison {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 1fr);
+  }
+}
+@media (max-width: 1280px) {
+  .comparison {
+    grid-template-columns: 1fr;
+  }
+  .radar > div {
+    height: 255px;
+    flex: auto;
+  }
+  .careerGrid {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+  .financeGrid section,
+  .careerGrid section {
+    padding: 16px;
+  }
+}
+@media (max-width: 1080px) {
+  .careerGrid,
+  .financeGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .financeGrid {
+    grid-template-rows: 360px 390px auto auto;
+  }
+  .comparison {
+    grid-template-columns: 1fr 1fr;
+  }
+  .preview {
+    max-width: 670px;
+    width: 100%;
+    margin: auto;
+  }
+}
+@media (max-width: 760px) {
+  .comparison {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stageTitle {
+    font-size: 13px;
+  }
+  .heat {
+    gap: 4px;
+  }
+  .ledger > div {
+    gap: 6px;
+    font-size: 13px;
+  }
+  .jobLeft {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  html:has(#cv),
+  body:has(#cv) {
+    background: white;
+  }
+  body:has(#cv) :is(aside, header, dialog, .jobLeft, .stageTitle, .preview > h2, .preview > small),
+  main:has(#cv) > :not(.careerGrid) {
+    display: none !important;
+  }
+  main:has(#cv),
+  .careerGrid,
+  .preview,
+  #cv {
+    display: block;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-height: 0;
+    container-type: normal;
+  }
+  #cv {
+    padding: 16mm 18mm;
+    font-size: 11pt;
+    aspect-ratio: auto;
+    print-color-adjust: exact;
+  }
+}
+.heat [aria-current] {
+  outline: 1px solid var(--pine);
+  outline-offset: 1px;
+}
+.financeGrid .heat [data-tone='future']:hover {
+  border-color: var(--pine);
+}
+.jobRow select {
+  cursor: pointer;
+}
