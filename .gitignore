@@ -1,6 +1,7 @@
 # Dependencies & build output
 node_modules/
 dist/
+dist-server/
 out/
 release/
 
@@ -18,3 +19,6 @@ design-mockups/
 工作台产品与系统详细设计稿.md
 .DS_Store
 Thumbs.db
+
+!.env.example
+cloud-data/

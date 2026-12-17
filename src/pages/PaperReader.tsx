@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Data } from '../api'
+import { assetUrl, type Data } from '../api'
 import { pdfLibrary } from '../utils/pdfExtract'
 import type { PDFDocumentProxy, PDFDocumentLoadingTask, TextLayer, RenderTask } from 'pdfjs-dist'
 
@@ -83,7 +83,7 @@ export default function PaperReader({
     pdfLibrary()
       .then(async (pdf) => {
         if (gone) return
-        task = pdf.getDocument({ url: p.pdfPath, isEvalSupported: false })
+        task = pdf.getDocument({ url: assetUrl(p.pdfPath), isEvalSupported: false })
         const d = await task.promise
         if (!gone) D(d)
       })

@@ -131,3 +131,9 @@ Contributions, bug reports, and ideas are warmly welcome — see [CONTRIBUTING.m
 ## License
 
 Released under the [MIT License](LICENSE).
+
+## Windows x64 desktop
+
+On Windows with Node.js 22.21.1 or later, run `npm install`, `npm test`, then `npm run dist:win`. The first build downloads Electron and NSIS tools. Use `npm run pack:win` for the unpacked directory alone. Run `node scripts/verify-win.mjs` to check port fallback, APIs and page loading with temporary data.
+
+Under `release`, use Setup to choose a language and install location, run Portable directly, or keep the entire `win-unpacked` directory together and launch `Atrium.exe`. No system Node.js is required. All editions share `%APPDATA%\Atrium\data` unless you set `GRADOS_DATA`. Uninstalling through Windows Settings preserves data. See `%APPDATA%\Atrium\logs\server.log` for server logs.

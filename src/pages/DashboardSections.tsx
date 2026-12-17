@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api, failure, money, type Dashboard, type Data } from '../api'
+import { api, assetUrl, failure, money, uploadFile, type Dashboard, type Data } from '../api'
 import { useI18n } from '../i18n'
 import Modal from '../components/Modal'
 import './dashboard.css'
@@ -16,7 +16,7 @@ const presets = [
 const defaultBg = 'preset:mist-peaks'
 
 export function landscape(value = defaultBg) {
-  if (/^\/uploads\/[\w-]+\.(png|jpe?g|webp|gif)$/i.test(value)) return 'url("' + value + '")'
+  if (/^\/uploads\/[\w-]+\.(png|jpe?g|webp|gif)$/i.test(value)) return 'url("' + assetUrl(value) + '")'
   const preset = presets.find(([id]) => 'preset:' + id === value) ?? presets[0]
   return 'url("/hero/' + preset[0] + '.svg")'
 }
@@ -30,14 +30,9 @@ export function BackgroundPicker({ current = defaultBg, close, refresh }: Dialog
       let heroBg: string
       if (typeof source === 'string') heroBg = source
       else {
-        const form = new FormData()
-        form.append('file', source)
-        const response = await fetch('/api/upload', { method: 'POST', body: form })
-        const result = await response.json().catch(() => null)
-        if (!response.ok || !result?.path) throw Error(result?.error || t('Upload failed', '图片上传失败'))
-        heroBg = result.path
+        heroBg = await uploadFile(source)
         const image = new Image()
-        image.src = heroBg
+        image.src = assetUrl(heroBg)
         await image.decode()
       }
       await api('settings', 'PATCH', { heroBg })

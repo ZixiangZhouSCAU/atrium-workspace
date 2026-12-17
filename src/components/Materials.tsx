@@ -2,7 +2,7 @@ import { parseFolder } from '../utils/folderParser'
 import { useState } from 'react'
 import { Eye, EyeOff, Copy, Plus, Check } from 'lucide-react'
 import Modal from './Modal'
-import { api, failure, type Data } from '../api'
+import { api, assetUrl, failure, uploadFile, type Data } from '../api'
 import { useI18n } from '../i18n'
 
 const GROUP_EN: Record<number, string> = {
@@ -63,9 +63,9 @@ export function MaterialEditor({
       close={close}
     >
       {item.filePath && (
-        <a href={item.filePath} target="_blank" rel="noreferrer">
+        <a href={assetUrl(item.filePath)} target="_blank" rel="noreferrer">
           {/\.(png|jpe?g|gif|webp)$/i.test(item.filePath) ? (
-            <img src={item.filePath} alt={item.name} className="w-full max-h-64 object-contain" />
+            <img src={assetUrl(item.filePath)} alt={item.name} className="w-full max-h-64 object-contain" />
           ) : (
             <strong>打开附件 ↗ {item.name}</strong>
           )}
@@ -162,7 +162,7 @@ export function Certificate({ item, open }: { item: Data; open: () => void }) {
     <button className="certificate" onClick={open}>
       <div className="cert-media">
         {hasImage ? (
-          <img src={item.filePath} alt={item.name} />
+          <img src={assetUrl(item.filePath)} alt={item.name} />
         ) : (
           <div className="cert-placeholder">
             <span className="cert-seal" aria-hidden="true" />
@@ -295,11 +295,7 @@ export function Wallet({
 }
 
 async function uploadMaterial(file: File): Promise<string> {
-  const body = new FormData()
-  body.append('file', file, file.name)
-  const res = await fetch('/api/upload', { method: 'POST', body })
-  if (!res.ok) throw Error('上传失败，请检查文件格式和大小（上限 30 MB）')
-  return (await res.json()).path
+  return uploadFile(file)
 }
 type Row = ReturnType<typeof parseFolder>[number]
 export function FolderPreview({

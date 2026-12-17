@@ -415,3 +415,46 @@ main.overview{scrollbar-gutter:stable;overflow-x:hidden;padding-inline:clamp(14p
  .overview .gantt-row{grid-template-columns:92px minmax(0,1fr)}
 }
 .overview .masthead-col:nth-child(2){min-height:126px}
+
+.conn-pill{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(255,255,255,.78);color:var(--ink);
+  font-size:12px;font-weight:500;white-space:nowrap;cursor:pointer;
+}
+.conn-pill:hover{border-color:var(--tint-border);background:var(--tint)}
+.mobile-menu-btn{display:none;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px}
+.mobile-tabbar{display:none}
+.mobile-nav-backdrop{display:none}
+
+@media(max-width:768px){
+  .app-shell{grid-template-columns:1fr!important}
+  .app-shell > aside{
+    position:fixed;left:0;top:0;bottom:0;width:260px;z-index:80;
+    transform:translateX(-105%);transition:transform .22s ease;
+    box-shadow:12px 0 32px rgba(15,23,42,.18);
+  }
+  .app-shell.mobile-nav-open > aside{transform:translateX(0)}
+  .mobile-nav-backdrop{
+    display:block;position:fixed;inset:0;z-index:70;background:rgba(15,23,42,.35);backdrop-filter:blur(2px);
+  }
+  .mobile-menu-btn{display:inline-flex}
+  header{padding-inline:10px!important;gap:6px!important}
+  header .search kbd{display:none}
+  header .search span{font-size:12px}
+  header .ai-toggle span{display:none}
+  .conn-pill span{display:none}
+  .app-body main{padding-bottom:calc(74px + env(safe-area-inset-bottom, 0px))!important}
+  .mobile-tabbar{
+    display:grid;grid-template-columns:repeat(5,1fr);
+    position:fixed;left:0;right:0;bottom:0;z-index:60;
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+    background:rgba(255,255,255,.94);backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);
+  }
+  .mobile-tabbar a,.mobile-tabbar button{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    font-size:11px;color:var(--muted);padding:4px 2px;border-radius:10px;background:transparent;border:0;
+  }
+  .mobile-tabbar a.active,.mobile-tabbar button.active{color:var(--pine);font-weight:600}
+  .auth-card{width:min(94vw,420px)!important;padding:20px!important}
+}

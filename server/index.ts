@@ -1,16 +1,20 @@
-﻿import express, { type ErrorRequestHandler } from 'express'
+import { remoteFetch } from './remoteFetch.ts'
+import express, { type ErrorRequestHandler } from 'express'
 import cors from 'cors'
 import multer from 'multer'
 import { randomUUID, scryptSync, timingSafeEqual, randomBytes } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, extname, resolve } from 'node:path'
-import { db, data, tables, rows, save, dashboard, search, adjustAccountBalance, knowledgeGraph, resetWorkspace } from './db.ts'
+import { installCloud } from "./cloudAuth.ts"
+import { workspace, cloudMode, data, tables, rows, save, dashboard, search, adjustAccountBalance, knowledgeGraph, resetWorkspace } from './db.ts'
 import { resolvePaper } from './paperResolve.ts'
 import { ai, assistantChat, testAiConnection } from './ai.ts'
 
+import pkg from '../package.json' with { type: 'json' }
+
 export const app = express()
 const origins = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/
-app.use(
+if (!cloudMode) app.use(
   (req, res, next) => {
     const origin = req.get('Origin')
     if ((origin && !origins.test(origin)) || !['localhost', '127.0.0.1'].includes(req.hostname)) return res.sendStatus(403)
@@ -21,6 +25,8 @@ app.use(
   express.json({ limit: '50mb' }),
 )
 
+if (cloudMode) installCloud(app, pkg.version)
+else app.get('/api/health', (_, res) => res.json({ ok: true, version: pkg.version, mode: 'local', dataDir: resolve(data) }))
 app.get('/api/dashboard', (_, res) => res.json(dashboard()))
 app.get('/api/search', (req, res) => res.json(search(String(req.query.q ?? ''))))
 app.get('/api/knowledge-graph', (_, res) => res.json(knowledgeGraph()))
@@ -79,7 +85,7 @@ app.post('/api/auth/login', (req, res) => {
 app.get('/api/stats', (_, res) => {
   res.json({
     counts: Object.fromEntries(tables.map((t) => [t, rows(t).length])),
-    dbPath: resolve(data, 'grados.sqlite'),
+    dbPath: cloudMode ? undefined : resolve(data, 'grados.sqlite'),
   })
 })
 
@@ -95,12 +101,12 @@ app.post('/api/backup/import', (req, res) => {
   const imported: Record<string, number> = {}
   const prevSettings = rows('settings')[0] ?? {}
   const replaceAll = Boolean(payload.manifest || payload.replace !== false)
-  db.exec('PRAGMA foreign_keys=OFF; BEGIN IMMEDIATE')
+  workspace().db.exec('PRAGMA foreign_keys=OFF; BEGIN IMMEDIATE')
   try {
     for (const t of tables) {
       if (!Array.isArray(payload[t])) continue
-      if (replaceAll) db.exec('DELETE FROM ' + t)
-      const validCols = new Set(db.prepare('PRAGMA table_info(' + t + ')').all().map((c: any) => String(c.name)))
+      if (replaceAll) workspace().db.exec('DELETE FROM ' + t)
+      const validCols = new Set(workspace().db.prepare('PRAGMA table_info(' + t + ')').all().map((c: any) => String(c.name)))
       const jsonCols = new Set(['skills', 'education', 'projects', 'familyContacts', 'tags', 'pages', 'summary', 'scores', 'nodeNotes', 'nodePositions', 'enabledModules'])
       const flagCols = new Set(['completed', 'pinned', 'redactSensitive', 'archived', 'isLiability', 'starred', 'clock24h', 'requireSignIn'])
       let n = 0
@@ -124,31 +130,31 @@ app.post('/api/backup/import', (req, res) => {
           return v
         })
         const verb = replaceAll ? 'INSERT OR REPLACE INTO ' : 'INSERT INTO '
-        db.prepare(verb + t + ' (' + cols.join(',') + ') VALUES (' + cols.map(() => '?').join(',') + ')').run(...vals)
+        workspace().db.prepare(verb + t + ' (' + cols.join(',') + ') VALUES (' + cols.map(() => '?').join(',') + ')').run(...vals)
         n++
       }
       imported[t] = n
     }
-    const fkIssues = db.prepare('PRAGMA foreign_key_check').all()
+    const fkIssues = workspace().db.prepare('PRAGMA foreign_key_check').all()
     if (fkIssues.length) throw Error('Backup integrity check failed (foreign key mismatch).')
-    db.exec('COMMIT')
+    workspace().db.exec('COMMIT')
     if (payload.uploads && typeof payload.uploads === 'object') {
       let filesRestored = 0
       for (const [name, b64] of Object.entries(payload.uploads as Record<string, string>)) {
         if (typeof b64 !== 'string') continue
         const safeName = basename(name)
-        if (!safeName || safeName !== name) continue
-        writeFileSync(resolve(uploads, safeName), Buffer.from(b64, 'base64'))
+        if (!safeFile(name)) continue
+        writeFileSync(resolve(workspace().uploadsDir, safeName), Buffer.from(b64, 'base64'))
         filesRestored++
       }
       imported.uploads = filesRestored
     }
     res.json({ ok: true, imported })
   } catch (e) {
-    db.exec('ROLLBACK')
+    workspace().db.exec('ROLLBACK')
     res.status(400).json({ error: e instanceof Error ? e.message : 'Backup import failed.' })
   } finally {
-    db.exec('PRAGMA foreign_keys=ON')
+    workspace().db.exec('PRAGMA foreign_keys=ON')
   }
 })
 
@@ -166,7 +172,7 @@ app.post('/api/jobs/fetch-jd', async (req, res) => {
   if (url && !rawText) {
     if (!/^https?:\/\//i.test(url)) return res.status(400).json({ error: '请输入以 http:// 或 https:// 开头的有效岗位链接' })
     try {
-      const r = await fetch(url, {
+      const r = await remoteFetch(url, {
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36',
           'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
@@ -313,7 +319,7 @@ app.post('/api/transfers', (req, res) => {
     to = Number(toAccountId),
     amt = Math.round(Number(amount) * 100) / 100
   if (!from || !to || from === to || !(amt > 0)) return res.status(400).json({ error: '请选择不同的转出与转入账户并填写正数金额' })
-  db.exec('BEGIN IMMEDIATE')
+  workspace().db.exec('BEGIN IMMEDIATE')
   try {
     const rec = save('account_transfers', {
       fromAccountId: from,
@@ -324,10 +330,10 @@ app.post('/api/transfers', (req, res) => {
     })
     adjustAccountBalance(from, undefined, -amt)
     adjustAccountBalance(to, undefined, amt)
-    db.exec('COMMIT')
+    workspace().db.exec('COMMIT')
     return res.status(201).json(rec)
   } catch (e) {
-    db.exec('ROLLBACK')
+    workspace().db.exec('ROLLBACK')
     throw e
   }
 })
@@ -342,36 +348,47 @@ app.post('/api/accounts/:id/calibrate', (req, res) => {
 
 app.post('/api/transactions/import', (req, res) => {
   if (!Array.isArray(req.body) || !req.body.length) return res.status(400).json({ error: '没有可导入的账单' })
-  db.exec('BEGIN IMMEDIATE')
+  workspace().db.exec('BEGIN IMMEDIATE')
   try {
     const saved = req.body.map((item) => {
       const row = save('transactions', item)
       adjustAccountBalance(row.accountId, row.account, row.type === 'income' ? row.amount : -row.amount)
       return row
     })
-    db.exec('COMMIT')
+    workspace().db.exec('COMMIT')
     res.status(201).json({ count: saved.length })
   } catch (e) {
-    db.exec('ROLLBACK')
+    workspace().db.exec('ROLLBACK')
     throw e
   }
 })
 
-const uploads = data + '/uploads'
+const safeFile = (name: string) => /^[^./\\:\x00-\x1f][^/\\:\x00-\x1f]*$/.test(name) && basename(name) === name
 const upload = multer({
   storage: multer.diskStorage({
-    destination: uploads,
+    destination: (req, _, done) => done(null, req.res!.locals.uploadsDir),
     filename: (_, file, done) => done(null, randomUUID() + extname(file.originalname).toLowerCase()),
   }),
   limits: { fileSize: 30 * 1024 * 1024 },
   fileFilter: (_, file, done) => done(null, /^\.(png|jpe?g|webp|gif|pdf|docx?|xlsx?|pptx?|txt|csv)$/i.test(extname(file.originalname))),
 })
-app.post('/api/upload', upload.single('file'), (req, res) => {
+// Multipart stream events can run outside the request's async context.
+app.post('/api/upload', (_, res, next) => {
+  res.locals.uploadsDir = workspace().uploadsDir
+  next()
+}, upload.single('file'), (req, res) => {
   if (!req.file) return res.status(400).json({ error: '请选择图片、PDF 或办公文档' })
   res.status(201).json({ path: '/uploads/' + req.file.filename })
 })
-app.use('/uploads', express.static(uploads, { fallthrough: false, setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff') }))
-app.get('/api/backup/export', (_, res) => {
+app.get('/uploads/:filename', (req, res) => {
+  if (!safeFile(req.params.filename)) return res.sendStatus(404)
+  res.set('X-Content-Type-Options', 'nosniff')
+  if (cloudMode) res.set('Content-Security-Policy', "sandbox; default-src 'none'")
+  res.sendFile(req.params.filename, {root: resolve(workspace().uploadsDir), cacheControl:false})
+})
+app.use('/uploads', (_, res) => res.sendStatus(404))
+app.get(['/api/backup', '/api/backup/export'], (_, res) => {
+  const uploads = workspace().uploadsDir
   const exported = Object.fromEntries(
     tables.map((t) => {
       const list = rows(t)
@@ -430,7 +447,7 @@ for (const t of tables) {
     const id = Number(req.params.id ?? 1)
     const before = rows(t, 'WHERE id=?', id)[0]
     if (!before) return res.sendStatus(404)
-    const changes = db.prepare('DELETE FROM ' + t + ' WHERE id=?').run(id).changes
+    const changes = workspace().db.prepare('DELETE FROM ' + t + ' WHERE id=?').run(id).changes
     if (changes && t === 'transactions') {
       adjustAccountBalance(before.accountId, before.account, before.type === 'income' ? -before.amount : before.amount)
     } else if (changes && t === 'account_transfers') {
@@ -442,9 +459,10 @@ for (const t of tables) {
 }
 
 app.use('/api', (_, res) => res.status(404).json({ error: '接口不存在' }))
-if (existsSync('dist/index.html')) {
-  app.use(express.static('dist'))
-  app.get('/{*path}', (_, res) => res.sendFile(resolve('dist/index.html')))
+const distDir = resolve(process.env.ATRIUM_DIST_DIR || 'dist')
+if (existsSync(resolve(distDir, 'index.html'))) {
+  app.use(express.static(distDir))
+  app.get('/{*path}', (_, res) => res.sendFile(resolve(distDir, 'index.html')))
 }
 const errors: ErrorRequestHandler = (err, _req, res, _next) => {
   res
@@ -453,4 +471,20 @@ const errors: ErrorRequestHandler = (err, _req, res, _next) => {
 }
 app.use(errors)
 const port = Number(process.env.PORT || 3001)
-if (process.env.NODE_ENV !== 'test') app.listen(port, '127.0.0.1', () => console.log('Atrium http://127.0.0.1:' + port))
+if (process.env.NODE_ENV !== 'test') {
+  const host = cloudMode ? process.env.HOST || '0.0.0.0' : '127.0.0.1'
+  const server = app.listen(port, host)
+  server.once('listening', () => {
+    const address = server.address()
+    if (!address || typeof address === 'string') return
+    console.log('Atrium http://' + host + ':' + address.port)
+    if (process.env.ATRIUM_DESKTOP === '1') process.send?.({ port: address.port })
+  })
+  if (process.env.ATRIUM_DESKTOP === '1' && process.send) {
+    process.once('disconnect', () => process.exit(0))
+    server.once('error', (err: NodeJS.ErrnoException) => {
+      if (err.code !== 'EADDRINUSE' && err.code !== 'EACCES') throw err
+      server.listen(0, '127.0.0.1')
+    })
+  }
+}

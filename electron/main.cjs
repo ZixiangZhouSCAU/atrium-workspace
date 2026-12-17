@@ -1,43 +1,68 @@
-const { app, BrowserWindow, ipcMain, shell, screen } = require('electron')
+const { app, BrowserWindow, ipcMain, shell, screen, dialog } = require('electron')
 const path = require('node:path')
-const http = require('node:http')
+
 const { spawn } = require('node:child_process')
 const fs = require('node:fs')
 
 const ROOT = path.resolve(__dirname, '..')
-const URL = 'http://127.0.0.1:3001'
+let serverUrl
 let serverProc = null
 let mainWin = null
 let isCustomMaximized = false
 let restoreBounds = null
 
-function checkServer() {
-  return new Promise((resolve) => {
-    const req = http.get(URL + '/api/dashboard', { timeout: 1000 }, (res) => {
-      res.resume()
-      resolve(res.statusCode === 200)
-    })
-    req.on('error', () => resolve(false))
-    req.on('timeout', () => {
-      req.destroy()
-      resolve(false)
-    })
-  })
+const logPath = path.join(app.getPath('userData'), 'logs', 'server.log')
+let quitting = false
+
+function fail(error) {
+  if (quitting) return
+  quitting = true
+  dialog.showErrorBox('Atrium 启动或运行失败', error.message + '\n日志：' + logPath)
+  app.quit()
 }
 
-async function ensureServer() {
-  if (await checkServer()) return
-  const tsxCli = path.join(ROOT, 'node_modules', 'tsx', 'dist', 'cli.mjs')
-  const entry = path.join(ROOT, 'server', 'index.ts')
-  serverProc = spawn('node', [tsxCli, entry], {
-    cwd: ROOT,
-    windowsHide: true,
-    stdio: 'ignore',
-  })
-  for (let i = 0; i < 60; i++) {
-    if (await checkServer()) return
-    await new Promise((r) => setTimeout(r, 250))
+function ensureServer() {
+  const root = app.isPackaged ? process.resourcesPath : ROOT
+  const dataDir = path.resolve(process.env.GRADOS_DATA ||
+    path.join(app.isPackaged ? app.getPath('userData') : ROOT, 'data'))
+  fs.mkdirSync(path.dirname(logPath), { recursive: true })
+  const fd = fs.openSync(logPath, 'a')
+  try {
+    const args = app.isPackaged
+      ? [path.join(root, 'server', 'index.cjs')]
+      : ['--import', 'tsx', path.join(ROOT, 'server', 'index.ts')]
+    serverProc = spawn(process.execPath, args, {
+      cwd: root,
+      windowsHide: true,
+      stdio: ['ignore', fd, fd, 'ipc'],
+      env: {
+        ...process.env,
+        NODE_ENV: app.isPackaged ? 'production' : 'development',
+        ELECTRON_RUN_AS_NODE: '1',
+        ATRIUM_DESKTOP: '1',
+        PORT: '3001',
+        GRADOS_DATA: dataDir,
+        ATRIUM_DIST_DIR: path.join(root, 'dist'),
+      },
+    })
+  } finally {
+    fs.closeSync(fd)
   }
+
+  // Only the child that successfully bound its socket can announce readiness.
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('本地服务启动超时')), 30000)
+    serverProc.once('error', fail)
+    serverProc.once('exit', (code, signal) => {
+      clearTimeout(timer)
+      fail(new Error('本地服务意外退出，退出码 ' + (code ?? signal)))
+    })
+    serverProc.once('message', ({ port }) => {
+      clearTimeout(timer)
+      serverUrl = 'http://127.0.0.1:' + port
+      resolve()
+    })
+  })
 }
 
 function createWindow() {
@@ -46,6 +71,7 @@ function createWindow() {
     : path.join(__dirname, 'icon.png')
 
   mainWin = new BrowserWindow({
+    show: false,
     width: 1460,
     height: 920,
     minWidth: 1080,
@@ -68,7 +94,8 @@ function createWindow() {
     },
   })
 
-  mainWin.loadURL(URL)
+  mainWin.once('ready-to-show', () => mainWin.show())
+  mainWin.loadURL(serverUrl).catch(fail)
 
   mainWin.on('maximize', () => {
     isCustomMaximized = true
@@ -80,7 +107,7 @@ function createWindow() {
   })
 
   mainWin.webContents.setWindowOpenHandler(({ url }) => {
-    if (!url.startsWith(URL)) {
+    if (new URL(url).origin !== serverUrl) {
       shell.openExternal(url)
       return { action: 'deny' }
     }
@@ -150,6 +177,7 @@ if (!gotLock) {
   })
 
   app.on('before-quit', () => {
+    quitting = true
     if (serverProc && !serverProc.killed) {
       try {
         serverProc.kill()

@@ -24,40 +24,114 @@
     "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
     "dev:server": "tsx watch server/index.ts",
     "dev:client": "vite",
-    "build": "tsc --noEmit && vite build",
-    "test": "node --import tsx tests/core.mjs && node --import tsx tests/bills.mjs && node --import tsx tests/smoke.mjs",
+    "build": "npm run build:client && npm run build:server",
+    "test": "node --import tsx tests/core.mjs && node --import tsx tests/bills.mjs && node --import tsx tests/smoke.mjs && npm run test:cloud",
+    "test:cloud": "node --import tsx tests/cloud.mjs",
     "start": "tsx server/index.ts",
-    "desktop": "electron ."
-  },
-  "dependencies": {
-    "@types/leaflet": "^1.9.23",
-    "cors": "^2",
-    "echarts": "^6",
-    "express": "^5",
-    "jszip": "^3",
-    "leaflet": "^1.9.4",
-    "lucide-react": "^0.561",
-    "multer": "^2",
-    "pdfjs-dist": "^5.4.624",
-    "react": "^19",
-    "react-dom": "^19",
-    "xlsx": "^0.18.5"
+    "desktop": "electron .",
+    "build:client": "tsc --noEmit && vite build",
+    "build:server": "node scripts/build-server.mjs",
+    "pack:win": "npm run build && electron-builder --win --dir",
+    "dist:win": "npm run build && electron-builder --win",
+    "cap:sync": "npm run build:client && npx cap sync android",
+    "cap:open": "npx cap open android",
+    "apk:debug": "npm run cap:sync && cd android && gradlew.bat assembleDebug"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^8.7.1",
+    "@capacitor/core": "^9.2.0",
     "@tailwindcss/vite": "^4",
     "@types/cors": "^2",
     "@types/express": "^5",
+    "@types/leaflet": "^1.9.23",
     "@types/multer": "^2",
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^5",
     "concurrently": "^9",
+    "cors": "^2",
+    "echarts": "^6",
     "electron": "^45.7.0",
+    "electron-builder": "^26.0.12",
+    "esbuild": "^0.28.2",
+    "express": "^5",
+    "jszip": "^3",
+    "leaflet": "^1.9.4",
+    "lucide-react": "^0.561",
+    "multer": "^2",
+    "pdfjs-dist": "^5.4.624",
     "prettier": "^3",
+    "react": "^19",
+    "react-dom": "^19",
     "tailwindcss": "^4",
     "tsx": "^4",
     "typescript": "^5.9",
-    "vite": "^7"
+    "vite": "^7",
+    "xlsx": "^0.18.5"
+  },
+  "build": {
+    "appId": "com.atrium.workspace",
+    "productName": "Atrium",
+    "copyright": "Copyright © 2026 Atrium Workspace",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "dist-server",
+        "to": "server",
+        "filter": [
+          "index.cjs"
+        ]
+      },
+      {
+        "from": "dist",
+        "to": "dist"
+      }
+    ],
+    "win": {
+      "icon": "electron/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "artifactName": "Atrium-Setup-${version}-x64.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Atrium",
+      "installerIcon": "electron/icon.ico",
+      "uninstallerIcon": "electron/icon.ico",
+      "installerHeaderIcon": "electron/icon.ico",
+      "deleteAppDataOnUninstall": false,
+      "installerLanguages": [
+        "en_US",
+        "zh_CN"
+      ],
+      "displayLanguageSelector": true
+    },
+    "portable": {
+      "artifactName": "Atrium-Portable-${version}-x64.exe"
+    }
   }
 }

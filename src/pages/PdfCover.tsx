@@ -1,5 +1,6 @@
 import {useEffect,useRef} from 'react'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import { assetUrl } from '../api'
 
 export default function PdfCover({path}:{path:string}){
   const ref=useRef<HTMLCanvasElement>(null)
@@ -12,7 +13,7 @@ export default function PdfCover({path}:{path:string}){
       const pdf=await import('pdfjs-dist')
       if(disposed)return
       pdf.GlobalWorkerOptions.workerSrc=worker
-      task=pdf.getDocument({url:path,isEvalSupported:false})
+      task=pdf.getDocument({url:assetUrl(path),isEvalSupported:false})
       const doc=await task.promise
       const page=await doc.getPage(1)
       if(disposed)return

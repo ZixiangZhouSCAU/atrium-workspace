@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Modal from './Modal'
-import type { Data } from '../api'
+import { assetUrl, type Data } from '../api'
 import { download } from '../utils/formAutofill'
 import { useI18n } from '../i18n'
 
@@ -31,7 +31,8 @@ export default function Watermark({
       canvas.width = 0
       const image = new Image()
       if (item.filePath) {
-        image.src = item.filePath
+        image.crossOrigin = 'anonymous'
+        image.src = assetUrl(item.filePath)
         await image.decode()
       }
       if (!active) return

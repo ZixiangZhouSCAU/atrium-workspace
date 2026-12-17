@@ -19,8 +19,22 @@ import {
   ChevronDown,
   ChevronRight,
   Lock,
+  Cloud,
+  Laptop,
+  Menu,
 } from 'lucide-react'
-import { api, failure, pages, type Page, type Dashboard } from '../api'
+import {
+  api,
+  failure,
+  getConnection,
+  isNativeMobile,
+  pages,
+  probeServer,
+  saveConnection,
+  type ConnectionConfig,
+  type Page,
+  type Dashboard,
+} from '../api'
 import { useI18n } from '../i18n'
 import CommandPalette from './CommandPalette'
 import SettingsModal from './SettingsModal'
@@ -69,6 +83,9 @@ export default function AppShell() {
   const [newProjOpen, setNewProjOpen] = useState(false)
   const [locked, setLocked] = useState(false)
   const [authChecked, setAuthChecked] = useState(false)
+  const [conn, setConn] = useState<ConnectionConfig>(() => getConnection())
+  const [cloudHost, setCloudHost] = useState(false)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [data, set] = useState<Dashboard>()
   const [error, fail] = useState(false)
@@ -97,17 +114,30 @@ export default function AppShell() {
   }
 
   function refresh() {
+    const current = getConnection()
+    setConn(current)
+    if (current.mode === 'cloud' && !current.token) {
+      setLocked(true)
+      setAuthChecked(true)
+      return
+    }
     api<Dashboard>('dashboard')
       .then((d) => {
         set(d)
         applyAppearance(d)
         if (!authChecked) {
           setAuthChecked(true)
-          if ((d as any).auth?.requireSignIn) setLocked(true)
+          if (current.mode === 'local' && (d as any).auth?.requireSignIn) setLocked(true)
         }
         fail(false)
       })
-      .catch(() => fail(true))
+      .catch(() => {
+        if (getConnection().mode === 'cloud' && !getConnection().token) {
+          setLocked(true)
+        } else {
+          fail(true)
+        }
+      })
   }
 
   useEffect(() => {
@@ -142,24 +172,70 @@ export default function AppShell() {
     function change() {
       route(location.hash)
       open('')
+      setMobileNavOpen(false)
     }
-    refresh()
+    function onAuthExpired() {
+      setConn(getConnection())
+      set(undefined)
+      setLocked(true)
+    }
+    function onConnectionChanged() {
+      const next = getConnection()
+      setConn(next)
+      if (next.mode === 'cloud' && !next.token) {
+        set(undefined)
+        setLocked(true)
+      } else {
+        setLocked(false)
+        refresh()
+      }
+    }
+
+    // Auto-detect if this frontend is directly hosted on a cloud server
+    if (!isNativeMobile()) {
+      probeServer('').then((info) => {
+        if (info.ok && info.mode === 'cloud') {
+          setCloudHost(true)
+          const cur = getConnection()
+          if (cur.mode !== 'cloud') {
+            saveConnection({ mode: 'cloud', serverUrl: '' })
+          }
+          if (!getConnection().token) {
+            setLocked(true)
+            setAuthChecked(true)
+            return
+          }
+        }
+        refresh()
+      })
+    } else {
+      refresh()
+    }
+
     const timer = setInterval(refresh, 30000)
     window.addEventListener('keydown', keys)
     window.addEventListener('hashchange', change)
+    window.addEventListener('atrium:auth-expired', onAuthExpired)
+    window.addEventListener('atrium:connection-changed', onConnectionChanged)
     return () => {
       clearInterval(timer)
       window.removeEventListener('keydown', keys)
       window.removeEventListener('hashchange', change)
+      window.removeEventListener('atrium:auth-expired', onAuthExpired)
+      window.removeEventListener('atrium:connection-changed', onConnectionChanged)
     }
   }, [])
 
   const View = page === 'home' ? null : views[page]
   const sidebarProjects = (data?.activeProjects ?? []).slice(0, 8)
-  const initials = (data?.userName || 'ZZ').slice(0, 2).toUpperCase()
+  const displayName = (conn.mode === 'cloud' && conn.user?.name) || data?.userName || 'Atrium User'
+  const displayEmail =
+    (conn.mode === 'cloud' && conn.user?.email) || (data as any)?.auth?.email || t('Local Workspace', '本地工作台')
+  const initials = displayName.slice(0, 2).toUpperCase()
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${mobileNavOpen ? 'mobile-nav-open' : ''}`}>
+      {mobileNavOpen && <div className="mobile-nav-backdrop" onClick={() => setMobileNavOpen(false)} />}
       <aside>
         <div className="brand-row">
           <img src="/icon.png" alt="Atrium" className="brand-badge" />
@@ -295,8 +371,8 @@ export default function AppShell() {
           >
             <span className="user-avatar">{initials}</span>
             <div className="min-w-0 flex-1">
-              <div className="text-xs font-semibold text-[var(--ink)] truncate">{data?.userName || 'Atrium User'}</div>
-              <small className="block truncate text-[11px]">{(data as any)?.auth?.email || t('Local Workspace', '本地工作台')}</small>
+              <div className="text-xs font-semibold text-[var(--ink)] truncate">{displayName}</div>
+              <small className="block truncate text-[11px]">{displayEmail}</small>
             </div>
             <Settings className="!w-3.5 !h-3.5 text-[var(--muted)]" />
           </button>
@@ -305,12 +381,39 @@ export default function AppShell() {
 
       <div className="app-body">
         <header onDoubleClick={() => win?.toggleMaximize()}>
+          <button
+            type="button"
+            className="mobile-menu-btn"
+            aria-label={t('Menu', '菜单')}
+            onClick={() => setMobileNavOpen((v) => !v)}
+          >
+            <Menu className="!w-5 !h-5" />
+          </button>
           <button className="search" onClick={() => open('search')}>
             <Search />
             <span>{t('Search projects, notes, library, or ask AI…', '搜索项目、小记、论文，或向 AI 提问…')}</span>
             <kbd>Ctrl+K</kbd>
           </button>
-          <small>{error ? t('Offline', '未连接') : data ? t('Synced Locally', '本地已同步') : t('Connecting…', '连接中…')}</small>
+          <button
+            type="button"
+            className="conn-pill"
+            title={t('Account & Cloud Sync Settings', '账号与云端互通设置')}
+            onClick={() => {
+              setSettingsTab('security')
+              open('settings')
+            }}
+          >
+            {conn.mode === 'cloud' ? <Cloud className="!w-3.5 !h-3.5 text-[#2563EB]" /> : <Laptop className="!w-3.5 !h-3.5 text-[var(--muted)]" />}
+            <span>
+              {error
+                ? t('Offline', '未连接')
+                : conn.mode === 'cloud'
+                  ? t('Cloud Synced', '云端已同步')
+                  : data
+                    ? t('Synced Locally', '本地已同步')
+                    : t('Connecting…', '连接中…')}
+            </span>
+          </button>
           <button
             className="ai-toggle"
             aria-pressed={aiOpen}
@@ -391,12 +494,39 @@ export default function AppShell() {
       )}
       {locked && (
         <AuthGate
-          userName={data?.userName || 'Atrium User'}
-          email={(data as any)?.auth?.email || 'user@atrium.local'}
+          userName={displayName}
+          email={displayEmail}
           hasPasscode={Boolean((data as any)?.auth?.hasPasscode)}
-          onUnlock={() => setLocked(false)}
+          cloudHost={cloudHost}
+          onUnlock={() => {
+            setLocked(false)
+            setConn(getConnection())
+            refresh()
+          }}
         />
       )}
+      <nav className="mobile-tabbar" aria-label={t('Mobile Navigation', '移动端导航')}>
+        {(['home', 'finance', 'papers', 'projects'] as Page[]).map((p) => {
+          const Icon = iconMap[p]
+          return (
+            <a key={p} href={'#' + p} className={page === p ? 'active' : ''}>
+              <Icon className="!w-5 !h-5" />
+              <span>{pageLabel(p)}</span>
+            </a>
+          )
+        })}
+        <button
+          type="button"
+          className={modal === 'settings' ? 'active' : ''}
+          onClick={() => {
+            setSettingsTab('security')
+            open('settings')
+          }}
+        >
+          <Settings className="!w-5 !h-5" />
+          <span>{t('Account', '我的')}</span>
+        </button>
+      </nav>
       {newProjOpen && (
         <Modal title={t('New Project / Study Track', '新建项目 / 学习方向')} close={() => setNewProjOpen(false)}>
           <form

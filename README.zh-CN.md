@@ -129,3 +129,9 @@ npm test
 ## 开源协议
 
 本项目基于 [MIT License](LICENSE) 开源。
+
+## Windows x64 桌面版
+
+在 Windows 上使用 Node.js 22.21.1 或更新版本，依次执行 `npm install`、`npm test` 和 `npm run dist:win`。首次构建需要联网下载 Electron 和 NSIS 工具。仅生成解压版可用 `npm run pack:win`。构建后运行 `node scripts/verify-win.mjs`，用临时数据检查端口冲突、API 和页面加载。
+
+在 `release` 中运行 Setup 安装向导选择语言和目录，或直接启动 Portable。使用解压版时请保留整个 `win-unpacked` 目录，双击其中的 `Atrium.exe`。运行时无需安装 Node.js。各版本默认共用 `%APPDATA%\Atrium\data`，可通过 `GRADOS_DATA` 覆盖。通过 Windows 设置卸载时保留数据。服务日志位于 `%APPDATA%\Atrium\logs\server.log`。

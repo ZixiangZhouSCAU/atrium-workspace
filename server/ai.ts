@@ -1,3 +1,4 @@
+import { remoteFetch } from './remoteFetch.ts'
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { dashboard, day, rows, search, type Row } from './db.ts'
@@ -509,7 +510,7 @@ export async function ai(task: string, input: Row) {
           : { task, input: study?.payload ?? input, localReference: fallback },
       )
       const { safe, restore } = cfg.redactSensitive ? mask(prompt) : { safe: prompt, restore: (s: string) => s }
-      const response = await fetch(cfg.baseUrl.replace(/\/+$/, '') + '/chat/completions', {
+      const response = await remoteFetch(cfg.baseUrl.replace(/\/+$/, '') + '/chat/completions', {
         method: 'POST',
         redirect: 'error',
         signal: AbortSignal.timeout(30000),
@@ -569,7 +570,7 @@ const CODEX_BRIDGE = 'C:\\Users\\RyoTech\\.gemini\\config\\skills\\codex-bridge\
 
 function runLocalCli(prompt: string): Promise<{ ok: boolean; answer: string }> {
   return new Promise((resolve) => {
-    if (!existsSync(CODEX_BRIDGE)) {
+    if (process.env.ATRIUM_CLOUD_MODE === '1' || !existsSync(CODEX_BRIDGE)) {
       resolve({ ok: false, answer: 'Local CLI bridge script not found.' })
       return
     }
@@ -616,7 +617,7 @@ export async function testAiConnection(override?: { baseUrl?: string; apiKey?: s
   }
   const started = Date.now()
   try {
-    const response = await fetch(baseUrl + '/chat/completions', {
+    const response = await remoteFetch(baseUrl + '/chat/completions', {
       method: 'POST',
       signal: AbortSignal.timeout(12000),
       headers: {
@@ -667,7 +668,7 @@ export async function assistantChat(input: Row) {
     try {
       const fullPrompt = message + ctxSummary
       const { safe, restore } = cfg.redactSensitive ? mask(fullPrompt) : { safe: fullPrompt, restore: (s: string) => s }
-      const response = await fetch(cfg.baseUrl.replace(/\/+$/, '') + '/chat/completions', {
+      const response = await remoteFetch(cfg.baseUrl.replace(/\/+$/, '') + '/chat/completions', {
         method: 'POST',
         signal: AbortSignal.timeout(30000),
         headers: {

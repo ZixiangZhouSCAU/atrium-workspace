@@ -1,11 +1,74 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
+import { join } from 'node:path'
+import type { Response, NextFunction } from 'express'
 import {projectNodes} from '../src/utils/mindmap'
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { seed, seedEmpty } from './seed.ts'
 
 export const data = process.env.GRADOS_DATA || 'data'
-mkdirSync(data + '/uploads', { recursive: true })
-export const db = new DatabaseSync(data + '/grados.sqlite')
+export const cloudMode = process.env.ATRIUM_CLOUD_MODE === '1'
+type Identity = { id: string; name: string; email: string }
+type Workspace = {
+  db: DatabaseSync
+  dataDir: string
+  uploadsDir: string
+  userId?: string
+  columns: Map<string, string[]>
+  active: number
+}
+const context = new AsyncLocalStorage<Workspace>()
+let defaultWorkspace: Workspace | undefined
+const pool = new Map<string, Workspace>()
+export function workspace() {
+  const current = context.getStore() ?? defaultWorkspace
+  if (!current) throw Error('Missing workspace')
+  return current
+}
+export function userDir(id: string) {
+  if (!/^[a-f0-9-]{36}$/.test(id)) throw Error('Invalid user id')
+  return join(data, 'users', id)
+}
+function openWorkspace(user?: Identity): Workspace {
+  const dataDir = user ? userDir(user.id) : data
+  const uploadsDir = join(dataDir, 'uploads')
+  mkdirSync(uploadsDir, { recursive: true })
+  const db = new DatabaseSync(join(dataDir, 'grados.sqlite'))
+  const ws = { db, dataDir, uploadsDir, userId: user?.id, columns: new Map(), active: 0 }
+  try {
+    context.run(ws, initialize, user)
+    return ws
+  } catch (error) {
+    db.close()
+    throw error
+  }
+}
+export function closeUserWorkspace(id: string) {
+  const ws = pool.get(id)
+  if (ws?.active) return false
+  ws?.db.close()
+  pool.delete(id)
+  return true
+}
+export function userWorkspace(user: Identity) {
+  let ws = pool.get(user.id)
+  if (!ws) {
+    if (pool.size >= 64) {
+      const idle = [...pool.values()].find(entry => !entry.active)
+      if (!idle) return
+      closeUserWorkspace(idle.userId!)
+    }
+    ws = openWorkspace(user)
+  }
+  pool.delete(user.id)
+  pool.set(user.id, ws)
+  return ws
+}
+export function runInWorkspace(ws: Workspace, res: Response, next: NextFunction) {
+  ws.active++
+  res.once('close', () => { ws.active-- })
+  context.run(ws, next)
+}
 export type Row = Record<string, any>
 
 const friend = 'INTEGER REFERENCES friends ON DELETE SET NULL'
@@ -66,45 +129,6 @@ const schema: Record<string, string> = {
 }
 
 export const tables = Object.keys(schema)
-db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; BEGIN IMMEDIATE')
-for (const t of tables) db.exec('CREATE TABLE IF NOT EXISTS ' + t + ' (id INTEGER PRIMARY KEY,' + schema[t] + ') STRICT')
-
-const existingCols = (t: string) => db.prepare('PRAGMA table_info(' + t + ')').all().map((c: any) => String(c.name))
-const ensureCol = (t: string, col: string, def: string) => {
-  if (!existingCols(t).includes(col)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${col} ${def}`)
-}
-
-ensureCol('settings', 'weatherCity', "TEXT DEFAULT 'Guangzhou'")
-ensureCol('accounts','physical','INTEGER DEFAULT 0')
-ensureCol('accounts','icon',"TEXT DEFAULT ''")
-ensureCol('journal_entries','folder',"TEXT DEFAULT ''")
-ensureCol('settings', 'provider', "TEXT DEFAULT 'openai'")
-ensureCol('settings', 'glassMode', "TEXT DEFAULT 'rich'")
-ensureCol('settings', 'accentColor', "TEXT DEFAULT '#2563EB'")
-ensureCol('settings', 'fontScale', "TEXT DEFAULT 'standard'")
-ensureCol('settings', 'heroBg', "TEXT DEFAULT 'preset:mist-peaks'")
-ensureCol('settings', 'clock24h', 'INTEGER DEFAULT 1')
-ensureCol('settings', 'requireSignIn', 'INTEGER DEFAULT 0')
-ensureCol('settings', 'authEmail', "TEXT DEFAULT 'user@atrium.local'")
-ensureCol('settings', 'enabledModules', "TEXT DEFAULT '[]'")
-ensureCol('settings', 'authHash', "TEXT DEFAULT ''")
-ensureCol('settings', 'authSalt', "TEXT DEFAULT ''")
-ensureCol('settings', 'systemPrompt', "TEXT DEFAULT ''")
-ensureCol('settings', 'language', "TEXT DEFAULT 'en'")
-ensureCol('transactions', 'accountId', 'INTEGER REFERENCES accounts ON DELETE SET NULL')
-ensureCol('projects', 'nodePositions', "TEXT NOT NULL DEFAULT '{}'")
-ensureCol('todos', 'startAt', 'TEXT')
-ensureCol('todos', 'endAt', 'TEXT')
-ensureCol('todos', 'category', "TEXT DEFAULT '常规'")
-ensureCol('papers', 'collectionId', 'INTEGER REFERENCES paper_collections ON DELETE SET NULL')
-ensureCol('papers', 'tags', "TEXT DEFAULT '[]'")
-ensureCol('papers', 'starred', 'INTEGER DEFAULT 0')
-ensureCol('papers', 'itemType', "TEXT DEFAULT 'journalArticle'")
-ensureCol('job_applications', 'jdText', "TEXT DEFAULT ''")
-ensureCol('job_applications', 'jdUrl', "TEXT DEFAULT ''")
-ensureCol('job_applications', 'salary', "TEXT DEFAULT ''")
-
-const columns = new Map(tables.map((t) => [t, existingCols(t)]))
 const json = 'skills education projects familyContacts tags pages summary scores nodeNotes nodePositions enabledModules'.split(' ')
 const flags = ['completed', 'pinned', 'redactSensitive', 'archived', 'isLiability', 'starred', 'clock24h', 'requireSignIn']
 
@@ -124,8 +148,8 @@ function decode(row: Row) {
 }
 
 export function rows(t: string, where = '', ...args: (number | string)[]): Row[] {
-  if (!columns.has(t)) throw Error('未知资源')
-  return db.prepare('SELECT * FROM ' + t + ' ' + where).all(...args).map(decode)
+  if (!workspace().columns.has(t)) throw Error('未知资源')
+  return workspace().db.prepare('SELECT * FROM ' + t + ' ' + where).all(...args).map(decode)
 }
 
 export function save(t: string, input: Row, id?: number) {
@@ -135,7 +159,7 @@ export function save(t: string, input: Row, id?: number) {
     }
   }
   const keys = Object.keys(input).filter((k) => k !== 'id')
-  if (!keys.length || keys.some((k) => !columns.get(t)?.includes(k))) throw Error('字段不正确')
+  if (!keys.length || keys.some((k) => !workspace().columns.get(t)?.includes(k))) throw Error('字段不正确')
   const values = keys.map((k) => {
     const v = input[k]
     if (v === null) return null
@@ -149,14 +173,14 @@ export function save(t: string, input: Row, id?: number) {
     id === undefined
       ? 'INSERT INTO ' + t + ' (' + keys + ') VALUES (' + keys.map(() => '?') + ')'
       : 'UPDATE ' + t + ' SET ' + keys.map((k) => k + '=?') + ' WHERE id=?'
-  const result = db.prepare(sql).run(...values, ...(id === undefined ? [] : [id]))
+  const result = workspace().db.prepare(sql).run(...values, ...(id === undefined ? [] : [id]))
   const saved = rows(t, 'WHERE id=?', id ?? Number(result.lastInsertRowid))[0]
   if (t === 'profile') {
-    if ('idCard' in input) db.prepare("UPDATE credentials SET number=? WHERE type='id_card' AND name='居民身份证'").run(input.idCard ?? '')
-    if ('studentId' in input) db.prepare("UPDATE credentials SET number=? WHERE type='id_card' AND name='学生证'").run(input.studentId ?? '')
+    if ('idCard' in input) workspace().db.prepare("UPDATE credentials SET number=? WHERE type='id_card' AND name='居民身份证'").run(input.idCard ?? '')
+    if ('studentId' in input) workspace().db.prepare("UPDATE credentials SET number=? WHERE type='id_card' AND name='学生证'").run(input.studentId ?? '')
   } else if (t === 'credentials' && saved?.type === 'id_card' && 'number' in input) {
-    if (saved.name === '居民身份证') db.prepare('UPDATE profile SET idCard=? WHERE id=1').run(saved.number ?? '')
-    if (saved.name === '学生证') db.prepare('UPDATE profile SET studentId=? WHERE id=1').run(saved.number ?? '')
+    if (saved.name === '居民身份证') workspace().db.prepare('UPDATE profile SET idCard=? WHERE id=1').run(saved.number ?? '')
+    if (saved.name === '学生证') workspace().db.prepare('UPDATE profile SET studentId=? WHERE id=1').run(saved.number ?? '')
   }
   return saved
 }
@@ -174,7 +198,7 @@ export function adjustAccountBalance(accountId: number | null | undefined, accou
   if (!target) return
   const signed = target.isLiability ? -delta : delta
   const next = Math.round((Number(target.balance) + signed) * 100) / 100
-  db.prepare('UPDATE accounts SET balance=? WHERE id=?').run(next, target.id)
+  workspace().db.prepare('UPDATE accounts SET balance=? WHERE id=?').run(next, target.id)
 }
 
 export function day(offset = 0, d = new Date()) {
@@ -182,23 +206,74 @@ export function day(offset = 0, d = new Date()) {
   return [local.getFullYear(), String(local.getMonth() + 1).padStart(2, '0'), String(local.getDate()).padStart(2, '0')].join('-')
 }
 
-const version = Number(db.prepare('PRAGMA user_version').get()?.user_version ?? 0)
-if (!version) {
-  if (tables.every((t) => !db.prepare('SELECT 1 FROM ' + t + ' LIMIT 1').get())) {
-    if (process.env.ATRIUM_EMPTY_INIT === '1') seedEmpty(save)
-    else seed(save, day)
+function initialize(user?: Identity) {
+  const db = workspace().db
+  db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; BEGIN IMMEDIATE')
+  for (const t of tables) db.exec('CREATE TABLE IF NOT EXISTS ' + t + ' (id INTEGER PRIMARY KEY,' + schema[t] + ') STRICT')
+
+  const existingCols = (t: string) => db.prepare('PRAGMA table_info(' + t + ')').all().map((c: any) => String(c.name))
+  const ensureCol = (t: string, col: string, def: string) => {
+    if (!existingCols(t).includes(col)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${col} ${def}`)
   }
-  db.exec('PRAGMA user_version=4')
-} else if (version < 4) {
-  db.exec('PRAGMA user_version=4')
+
+  ensureCol('settings', 'weatherCity', "TEXT DEFAULT 'Guangzhou'")
+  ensureCol('accounts','physical','INTEGER DEFAULT 0')
+  ensureCol('accounts','icon',"TEXT DEFAULT ''")
+  ensureCol('journal_entries','folder',"TEXT DEFAULT ''")
+  ensureCol('settings', 'provider', "TEXT DEFAULT 'openai'")
+  ensureCol('settings', 'glassMode', "TEXT DEFAULT 'rich'")
+  ensureCol('settings', 'accentColor', "TEXT DEFAULT '#2563EB'")
+  ensureCol('settings', 'fontScale', "TEXT DEFAULT 'standard'")
+  ensureCol('settings', 'heroBg', "TEXT DEFAULT 'preset:mist-peaks'")
+  ensureCol('settings', 'clock24h', 'INTEGER DEFAULT 1')
+  ensureCol('settings', 'requireSignIn', 'INTEGER DEFAULT 0')
+  ensureCol('settings', 'authEmail', "TEXT DEFAULT 'user@atrium.local'")
+  ensureCol('settings', 'enabledModules', "TEXT DEFAULT '[]'")
+  ensureCol('settings', 'authHash', "TEXT DEFAULT ''")
+  ensureCol('settings', 'authSalt', "TEXT DEFAULT ''")
+  ensureCol('settings', 'systemPrompt', "TEXT DEFAULT ''")
+  ensureCol('settings', 'language', "TEXT DEFAULT 'en'")
+  ensureCol('transactions', 'accountId', 'INTEGER REFERENCES accounts ON DELETE SET NULL')
+  ensureCol('projects', 'nodePositions', "TEXT NOT NULL DEFAULT '{}'")
+  ensureCol('todos', 'startAt', 'TEXT')
+  ensureCol('todos', 'endAt', 'TEXT')
+  ensureCol('todos', 'category', "TEXT DEFAULT '常规'")
+  ensureCol('papers', 'collectionId', 'INTEGER REFERENCES paper_collections ON DELETE SET NULL')
+  ensureCol('papers', 'tags', "TEXT DEFAULT '[]'")
+  ensureCol('papers', 'starred', 'INTEGER DEFAULT 0')
+  ensureCol('papers', 'itemType', "TEXT DEFAULT 'journalArticle'")
+  ensureCol('job_applications', 'jdText', "TEXT DEFAULT ''")
+  ensureCol('job_applications', 'jdUrl', "TEXT DEFAULT ''")
+  ensureCol('job_applications', 'salary', "TEXT DEFAULT ''")
+
+  workspace().columns = new Map(tables.map((t) => [t, existingCols(t)]))
+  const version = Number(db.prepare('PRAGMA user_version').get()?.user_version ?? 0)
+  if (!version) {
+    if (tables.every((t) => !db.prepare('SELECT 1 FROM ' + t + ' LIMIT 1').get())) {
+      if (user) {
+        seedEmpty(save)
+        save('settings', { userName: user.name, authEmail: user.email }, 1)
+        save('profile', { name: user.name, email: user.email }, 1)
+      } else if (process.env.ATRIUM_EMPTY_INIT === '1') seedEmpty(save)
+      else seed(save, day)
+    }
+    db.exec('PRAGMA user_version=4')
+  } else if (version < 4) {
+    db.exec('PRAGMA user_version=4')
+  }
+  db.exec('COMMIT')
+
 }
-db.exec('COMMIT')
+
+if (!cloudMode) defaultWorkspace = openWorkspace()
+// Existing desktop scripts use the native handle directly.
+export const db = defaultWorkspace?.db
 
 export function resetWorkspace(mode: 'empty' | 'demo') {
-  db.exec('PRAGMA foreign_keys=OFF; BEGIN IMMEDIATE')
+  workspace().db.exec('PRAGMA foreign_keys=OFF; BEGIN IMMEDIATE')
   try {
     const prev = rows('settings')[0] ?? {}
-    for (const t of tables) db.exec('DELETE FROM ' + t)
+    for (const t of tables) workspace().db.exec('DELETE FROM ' + t)
     if (mode === 'empty') seedEmpty(save)
     else seed(save, day)
     // Preserve local API key / auth credentials across workspace mode resets
@@ -215,12 +290,12 @@ export function resetWorkspace(mode: 'empty' | 'demo') {
       },
       1,
     )
-    db.exec('COMMIT')
+    workspace().db.exec('COMMIT')
   } catch (e) {
-    db.exec('ROLLBACK')
+    workspace().db.exec('ROLLBACK')
     throw e
   } finally {
-    db.exec('PRAGMA foreign_keys=ON')
+    workspace().db.exec('PRAGMA foreign_keys=ON')
   }
 }
 
@@ -339,7 +414,7 @@ export function dashboard() {
   const cfg = rows('settings')[0]
   const totals = (m: string, type: string) =>
     Number(
-      db
+      workspace().db
         .prepare(
           "SELECT round(coalesce(sum(amount),0),2) n FROM transactions WHERE date LIKE ? AND type=? AND (type='expense' OR settlementStatus='settled')",
         )
@@ -410,11 +485,11 @@ export function dashboard() {
       monthExpense,
       monthBalance: Math.round((monthIncome - monthExpense) * 100) / 100,
       accountCount: accs.length,
-      recentTransactions: db.prepare(
+      recentTransactions: workspace().db.prepare(
         'SELECT id,type,category,amount,date,account,notes FROM transactions ORDER BY date DESC,id DESC LIMIT 3',
       ).all().map(decode),
     },
-    recentJournals: db.prepare(
+    recentJournals: workspace().db.prepare(
       'SELECT id,date,title,content,mood,tags,folder FROM journal_entries ORDER BY date DESC,id DESC LIMIT 2',
     ).all().map(decode),
     budget: {
@@ -433,3 +508,4 @@ export function dashboard() {
     },
   }
 }
+

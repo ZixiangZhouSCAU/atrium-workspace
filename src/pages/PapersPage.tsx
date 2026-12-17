@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { Star, Library, FileText } from 'lucide-react'
-import { api, failure, type Data } from '../api'
+import { api, failure, uploadFile, type Data } from '../api'
 import Modal from '../components/Modal'
 import LiveOutlineEditor from '../components/LiveOutlineEditor'
 import type { LinkTarget } from '../components/WikiInput'
@@ -46,11 +46,7 @@ const route = () => Number(location.hash.match(/^#papers\/(\d+)/)?.[1] || 0)
 async function upload(file: File) {
   if (!/\.pdf$/i.test(file.name)) throw Error('请选择 PDF 文件')
   const { abstract, ...meta } = await extractPdfMetadata(file)
-  const data = new FormData()
-  data.append('file', file)
-  const response = await fetch('/api/upload', { method: 'POST', body: data })
-  if (!response.ok) throw Error('PDF 上传失败')
-  return { ...meta, pdfPath: (await response.json()).path }
+  return { ...meta, pdfPath: await uploadFile(file) }
 }
 export default function PapersPage({ refresh }: { refresh?: () => void }) {
   const [papers, setPapers] = useState<Data[]>([]),

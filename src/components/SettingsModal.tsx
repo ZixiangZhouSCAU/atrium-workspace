@@ -13,8 +13,22 @@ import {
   Download,
   Upload,
   Lock,
+  Cloud,
+  Laptop,
+  LogOut,
+  Trash2,
 } from 'lucide-react'
-import { api, failure, type Data } from '../api'
+import {
+  api,
+  cloudChangePassword,
+  cloudDeleteAccount,
+  cloudLogout,
+  failure,
+  getConnection,
+  isNativeMobile,
+  saveConnection,
+  type Data,
+} from '../api'
 import { useI18n } from '../i18n'
 
 const PROVIDERS = [
@@ -54,6 +68,10 @@ export default function SettingsModal({
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null)
   const [passcodeDraft, setPasscodeDraft] = useState('')
   const [authStatus, setAuthStatus] = useState<{ hasPasscode: boolean; requireSignIn: boolean; email: string } | null>(null)
+  const [conn, setConn] = useState(() => getConnection())
+  const [curCloudPwd, setCurCloudPwd] = useState('')
+  const [newCloudPwd, setNewCloudPwd] = useState('')
+  const [delCloudPwd, setDelCloudPwd] = useState('')
   const [aiPrefs, setAiPrefs] = useState<{ mode: 'auto' | 'api' | 'cli'; includeContext: boolean }>(() => {
     try {
       const raw = JSON.parse(localStorage.getItem('atrium-ai-prefs') || '{}')
@@ -529,79 +547,242 @@ export default function SettingsModal({
 
               {tab === 'security' && (
                 <div className="space-y-4 text-sm">
-                  <div className="p-4 rounded-xl bg-[var(--canvas)] border border-[var(--line)] flex items-center justify-between gap-3">
-                    <div>
-                      <div className="font-semibold text-[var(--ink)]">{t('Local Workspace Account', '本地工作台账号')}</div>
-                      <small>{authStatus?.email || 'user@atrium.local'}</small>
+                  <div className="p-4 rounded-xl bg-[var(--canvas)] border border-[var(--line)] space-y-3">
+                    <div className="flex items-center justify-between gap-3 flex-wrap">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {conn.mode === 'cloud' ? (
+                          <Cloud className="!w-5 h-5 text-[#2563EB] flex-none" />
+                        ) : (
+                          <Laptop className="!w-5 h-5 text-[var(--muted)] flex-none" />
+                        )}
+                        <div className="min-w-0">
+                          <div className="font-semibold text-[var(--ink)]">
+                            {conn.mode === 'cloud'
+                              ? t('Cloud Sync Account (Desktop & Mobile)', '云端账号模式（电脑与手机互通）')
+                              : t('Local Offline Workspace', '本地单机模式')}
+                          </div>
+                          <small className="block truncate">
+                            {conn.mode === 'cloud'
+                              ? `${conn.user?.email || ''}${conn.serverUrl ? ' · ' + conn.serverUrl : ''}`
+                              : authStatus?.email || 'user@atrium.local'}
+                          </small>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {!isNativeMobile() && conn.mode === 'local' && onLockNow && (
+                          <button
+                            className="primary text-xs inline-flex items-center gap-1.5"
+                            onClick={() => {
+                              saveConnection({ mode: 'cloud' })
+                              close()
+                              onLockNow()
+                            }}
+                          >
+                            <Cloud className="!w-3.5 !h-3.5" />
+                            {t('Sign In to Cloud', '登录云端账号')}
+                          </button>
+                        )}
+                        {!isNativeMobile() && conn.mode === 'cloud' && (
+                          <button
+                            className="outlineBtn text-xs inline-flex items-center gap-1.5"
+                            onClick={() => {
+                              saveConnection({ mode: 'local' })
+                              setConn(getConnection())
+                              close()
+                              refresh()
+                            }}
+                          >
+                            <Laptop className="!w-3.5 !h-3.5" />
+                            {t('Switch to Local', '切回本地单机')}
+                          </button>
+                        )}
+                        {conn.mode === 'cloud' && (
+                          <button
+                            className="outlineBtn text-xs inline-flex items-center gap-1.5 text-[#DC2626]"
+                            disabled={busy}
+                            onClick={async () => {
+                              setBusy(true)
+                              try {
+                                await cloudLogout()
+                                setConn(getConnection())
+                                close()
+                                onLockNow?.()
+                              } finally {
+                                setBusy(false)
+                              }
+                            }}
+                          >
+                            <LogOut className="!w-3.5 !h-3.5" />
+                            {t('Sign Out', '退出登录')}
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    {onLockNow && (
-                      <button
-                        className="outlineBtn text-xs inline-flex items-center gap-1.5 text-[#2563EB] font-semibold"
-                        onClick={() => {
-                          close()
-                          onLockNow()
-                        }}
-                      >
-                        <Lock className="!w-3.5 !h-3.5" /> {t('Lock Workspace Now', '立即锁定工作台')}
-                      </button>
-                    )}
                   </div>
 
-                  <label className="block text-xs text-[var(--muted)]">
-                    {t('Account Email', '账号邮箱')}
-                    <input
-                      type="email"
-                      value={authStatus?.email || ''}
-                      onChange={(e) => setAuthStatus((prev) => (prev ? { ...prev, email: e.target.value } : prev))}
-                      className="mt-1 w-full px-3 py-2 border border-[var(--line)] rounded-lg text-[var(--ink)]"
-                    />
-                  </label>
+                  {conn.mode === 'cloud' ? (
+                    <div className="space-y-4">
+                      <div className="p-4 rounded-xl border border-[var(--line)] space-y-3">
+                        <div className="font-semibold text-xs text-[var(--ink)]">
+                          {t('Change Cloud Account Password', '修改云端账号密码')}
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <input
+                            type="password"
+                            value={curCloudPwd}
+                            onChange={(e) => setCurCloudPwd(e.target.value)}
+                            placeholder={t('Current password', '当前密码')}
+                            className="px-3 py-2 text-xs border border-[var(--line)] rounded-lg text-[var(--ink)]"
+                          />
+                          <input
+                            type="password"
+                            value={newCloudPwd}
+                            onChange={(e) => setNewCloudPwd(e.target.value)}
+                            placeholder={t('New password (min 6 chars)', '新密码（至少 6 位）')}
+                            className="px-3 py-2 text-xs border border-[var(--line)] rounded-lg text-[var(--ink)]"
+                          />
+                        </div>
+                        <button
+                          className="primary text-xs"
+                          disabled={busy || !curCloudPwd || newCloudPwd.length < 6}
+                          onClick={async () => {
+                            setBusy(true)
+                            try {
+                              await cloudChangePassword(curCloudPwd, newCloudPwd)
+                              setCurCloudPwd('')
+                              setNewCloudPwd('')
+                              setSavedNotice(t('Cloud password updated', '云端密码已修改'))
+                              setTimeout(() => setSavedNotice(''), 2500)
+                            } catch (e) {
+                              failure(e)
+                            } finally {
+                              setBusy(false)
+                            }
+                          }}
+                        >
+                          {t('Update Password', '更新密码')}
+                        </button>
+                      </div>
 
-                  <label className="block text-xs text-[var(--muted)]">
-                    {authStatus?.hasPasscode
-                      ? t('Change Workspace Passcode (min 4 characters)', '修改访问密码（至少 4 位）')
-                      : t('Set Workspace Passcode (optional, min 4 characters)', '设置访问密码（可选，至少 4 位）')}
-                    <input
-                      type="password"
-                      value={passcodeDraft}
-                      onChange={(e) => setPasscodeDraft(e.target.value)}
-                      placeholder={t('Enter new passcode…', '输入新密码…')}
-                      className="mt-1 w-full px-3 py-2 border border-[var(--line)] rounded-lg text-[var(--ink)]"
-                    />
-                  </label>
+                      <div className="p-4 rounded-xl border border-red-200 bg-red-50/40 space-y-2.5">
+                        <div className="font-semibold text-xs text-[#DC2626] flex items-center gap-1.5">
+                          <Trash2 className="!w-3.5 !h-3.5" />
+                          {t('Delete Cloud Account Permanently', '注销云端账号并永久删除数据')}
+                        </div>
+                        <small className="block text-xs text-[var(--muted)]">
+                          {t(
+                            'This permanently deletes your cloud account, database, and uploaded files. Export a backup first if needed.',
+                            '此操作将永久删除你的云端账号、所有业务数据及上传附件，无法恢复。建议先在「数据」页导出备份。',
+                          )}
+                        </small>
+                        <div className="flex gap-2">
+                          <input
+                            type="password"
+                            value={delCloudPwd}
+                            onChange={(e) => setDelCloudPwd(e.target.value)}
+                            placeholder={t('Confirm password to delete…', '输入密码确认注销…')}
+                            className="flex-1 px-3 py-1.5 text-xs border border-red-200 rounded-lg bg-white text-[var(--ink)]"
+                          />
+                          <button
+                            className="outlineBtn text-xs text-[#DC2626] border-red-300"
+                            disabled={busy || !delCloudPwd}
+                            onClick={async () => {
+                              if (!confirm(t('Permanently delete your cloud account and all data?', '确定永久注销云端账号并清除所有云端数据吗？'))) return
+                              setBusy(true)
+                              try {
+                                await cloudDeleteAccount(delCloudPwd)
+                                setDelCloudPwd('')
+                                close()
+                                onLockNow?.()
+                              } catch (e) {
+                                failure(e)
+                              } finally {
+                                setBusy(false)
+                              }
+                            }}
+                          >
+                            {t('Delete Account', '确认注销')}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="p-4 rounded-xl bg-[var(--canvas)] border border-[var(--line)] flex items-center justify-between gap-3">
+                        <div>
+                          <div className="font-semibold text-[var(--ink)]">{t('Local Workspace Passcode Lock', '本地工作台锁屏密码')}</div>
+                          <small>{authStatus?.email || 'user@atrium.local'}</small>
+                        </div>
+                        {onLockNow && (
+                          <button
+                            className="outlineBtn text-xs inline-flex items-center gap-1.5 text-[#2563EB] font-semibold"
+                            onClick={() => {
+                              close()
+                              onLockNow()
+                            }}
+                          >
+                            <Lock className="!w-3.5 !h-3.5" /> {t('Lock Workspace Now', '立即锁定工作台')}
+                          </button>
+                        )}
+                      </div>
 
-                  <label className="flex items-center gap-2 text-xs text-[var(--ink)] cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(authStatus?.requireSignIn)}
-                      onChange={(e) => saveSecurity({ requireSignIn: e.target.checked })}
-                    />
-                    <span>{t('Require Sign-In screen every time Atrium launches', '每次启动 Atrium 时要求登录解锁')}</span>
-                  </label>
+                      <label className="block text-xs text-[var(--muted)]">
+                        {t('Account Email', '本地账号邮箱')}
+                        <input
+                          type="email"
+                          value={authStatus?.email || ''}
+                          onChange={(e) => setAuthStatus((prev) => (prev ? { ...prev, email: e.target.value } : prev))}
+                          className="mt-1 w-full px-3 py-2 border border-[var(--line)] rounded-lg text-[var(--ink)]"
+                        />
+                      </label>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      className="primary text-sm"
-                      disabled={busy}
-                      onClick={() =>
-                        saveSecurity({
-                          email: authStatus?.email,
-                          ...(passcodeDraft.length >= 4 ? { passcode: passcodeDraft } : {}),
-                        })
-                      }
-                    >
-                      {t('Save Security Settings', '保存安全设置')}
-                    </button>
-                    {authStatus?.hasPasscode && (
-                      <button
-                        className="outlineBtn text-sm text-[#DC2626]"
-                        disabled={busy}
-                        onClick={() => confirm(t('Remove workspace passcode?', '确认移除访问密码？')) && saveSecurity({ passcode: '' })}
-                      >
-                        {t('Remove Passcode', '移除密码')}
-                      </button>
-                    )}
-                  </div>
+                      <label className="block text-xs text-[var(--muted)]">
+                        {authStatus?.hasPasscode
+                          ? t('Change Workspace Passcode (min 4 characters)', '修改访问密码（至少 4 位）')
+                          : t('Set Workspace Passcode (optional, min 4 characters)', '设置访问密码（可选，至少 4 位）')}
+                        <input
+                          type="password"
+                          value={passcodeDraft}
+                          onChange={(e) => setPasscodeDraft(e.target.value)}
+                          placeholder={t('Enter new passcode…', '输入新密码…')}
+                          className="mt-1 w-full px-3 py-2 border border-[var(--line)] rounded-lg text-[var(--ink)]"
+                        />
+                      </label>
+
+                      <label className="flex items-center gap-2 text-xs text-[var(--ink)] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(authStatus?.requireSignIn)}
+                          onChange={(e) => saveSecurity({ requireSignIn: e.target.checked })}
+                        />
+                        <span>{t('Require Sign-In screen every time Atrium launches', '每次启动 Atrium 时要求登录解锁')}</span>
+                      </label>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          className="primary text-sm"
+                          disabled={busy}
+                          onClick={() =>
+                            saveSecurity({
+                              email: authStatus?.email,
+                              ...(passcodeDraft.length >= 4 ? { passcode: passcodeDraft } : {}),
+                            })
+                          }
+                        >
+                          {t('Save Security Settings', '保存安全设置')}
+                        </button>
+                        {authStatus?.hasPasscode && (
+                          <button
+                            className="outlineBtn text-sm text-[#DC2626]"
+                            disabled={busy}
+                            onClick={() => confirm(t('Remove workspace passcode?', '确认移除访问密码？')) && saveSecurity({ passcode: '' })}
+                          >
+                            {t('Remove Passcode', '移除密码')}
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
 

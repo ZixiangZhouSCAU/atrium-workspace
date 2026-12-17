@@ -1,0 +1,22 @@
+services:
+  atrium:
+    build: .
+    restart: unless-stopped
+    mem_limit: 1g
+    env_file: .env
+    environment:
+      ATRIUM_CLOUD_MODE: "1"
+      HOST: "0.0.0.0"
+      GRADOS_DATA: /app/data
+      PORT: "${PORT:-3001}"
+    ports:
+      # 宿主机上的 Caddy 或 Nginx 可直接代理此端口
+      - "${BIND_ADDRESS:-127.0.0.1}:${PORT:-3001}:${PORT:-3001}"
+    volumes:
+      - ./cloud-data:/app/data
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
