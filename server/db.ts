@@ -232,7 +232,7 @@ function initialize(user?: Identity) {
   ensureCol('settings', 'authHash', "TEXT DEFAULT ''")
   ensureCol('settings', 'authSalt', "TEXT DEFAULT ''")
   ensureCol('settings', 'systemPrompt', "TEXT DEFAULT ''")
-  ensureCol('settings', 'language', "TEXT DEFAULT 'en'")
+  ensureCol('settings', 'language', "TEXT DEFAULT 'zh'")
   ensureCol('transactions', 'accountId', 'INTEGER REFERENCES accounts ON DELETE SET NULL')
   ensureCol('projects', 'nodePositions', "TEXT NOT NULL DEFAULT '{}'")
   ensureCol('todos', 'startAt', 'TEXT')
@@ -456,7 +456,7 @@ export function dashboard() {
       accentColor: cfg?.accentColor ?? '#2563EB',
       fontScale: cfg?.fontScale ?? 'standard',
       clock24h: cfg?.clock24h ?? true,
-      language: cfg?.language === 'zh' ? 'zh' : 'en',
+      language: cfg?.language === 'en' ? 'en' : 'zh',
     },
     aiConfig: {
       provider: cfg?.provider ?? 'openai',

@@ -16,11 +16,14 @@ import {
   Globe,
   Smartphone,
   Upload,
+  CalendarDays,
 } from 'lucide-react'
 import { api, failure, money, type Data } from '../api'
 import { useI18n } from '../i18n'
 import Modal from '../components/Modal'
 import EChart from '../components/EChart'
+import QianjiRecordSheet from '../components/QianjiRecordSheet'
+import { getCategoryMeta } from '../components/qianjiCategories'
 import { readBills } from './bills'
 import './stage4.css'
 import './ledger.css'
@@ -246,6 +249,8 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
   }, [])
   const [day, pick] = useState('')
   const [query, search] = useState('')
+  const [typeFilter, setTypeFilter] = useState<'all' | 'expense' | 'income' | 'transfer'>('all')
+  const [showCalendar, setShowCalendar] = useState(() => (typeof window !== 'undefined' ? window.innerWidth > 900 : true))
   const [kind, choose] = useState<'expense' | 'income'>('expense')
   const [category, filter] = useState('')
   const [claimQuery, findClaim] = useState('')
@@ -271,6 +276,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
   }, [month])
   const [modal, open] = useState('')
   const [recordMode, setRecordMode] = useState<'expense' | 'income' | 'transfer'>('expense')
+  const [editingTx, setEditingTx] = useState<Data | null>(null)
   const [calibrateTarget, setCalibrateTarget] = useState<Data | null>(null)
   const [busy, lock] = useState(false)
   const [draft, edit] = useState<Data>({})
@@ -364,16 +370,21 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
       .includes(q.trim().toLowerCase())
   const timelineByDate = (() => {
     const map = new Map<string, Data[]>()
-    for (const r of filteredRows) {
-      if (!matches(r, query) || (day && day !== r.date) || (category && (r.category !== category || r.type !== kind)))
-        continue
-      if (!map.has(r.date)) map.set(r.date, [])
-      map.get(r.date)!.push({ ...r, _kind: 'tx' })
+    if (typeFilter !== 'transfer') {
+      for (const r of filteredRows) {
+        if (typeFilter !== 'all' && r.type !== typeFilter) continue
+        if (!matches(r, query) || (day && day !== r.date) || (category && (r.category !== category || r.type !== kind)))
+          continue
+        if (!map.has(r.date)) map.set(r.date, [])
+        map.get(r.date)!.push({ ...r, _kind: 'tx' })
+      }
     }
-    for (const t of filteredTransfers) {
-      if (category || !matches(t, query) || (day && day !== t.date)) continue
-      if (!map.has(t.date)) map.set(t.date, [])
-      map.get(t.date)!.push({ ...t, _kind: 'transfer' })
+    if (typeFilter === 'all' || typeFilter === 'transfer') {
+      for (const t of filteredTransfers) {
+        if (category || !matches(t, query) || (day && day !== t.date)) continue
+        if (!map.has(t.date)) map.set(t.date, [])
+        map.get(t.date)!.push({ ...t, _kind: 'transfer' })
+      }
     }
     return Array.from(map.entries()).sort((a, b) => b[0].localeCompare(a[0]))
   })()
@@ -442,10 +453,11 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
     }
     setMonth(draft.date.slice(0, 7))
   }
-  function openRecord(mode: 'expense' | 'income' | 'transfer' = 'expense') {
+  function openRecord(mode: 'expense' | 'income' | 'transfer' = 'expense', txToEdit?: Data) {
     const defaultAcc = liquid.find((x) => x.id === accountFilter) ?? liquid[0]
     const secondAcc = liquid.find((x) => x.id !== defaultAcc?.id)
-    setRecordMode(mode)
+    setEditingTx(txToEdit ?? null)
+    setRecordMode(txToEdit ? (txToEdit.type === 'income' ? 'income' : 'expense') : mode)
     edit({
       type: mode === 'income' ? 'income' : 'expense',
       category: mode === 'income' ? '实习' : '餐饮',
@@ -462,58 +474,76 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
 
   return (
     <>
-      <div className="title stageTitle flex-wrap">
-        <h1>
-          {t('Ledger', '记账')} · {tabs[tab]}
-        </h1>
-        {tab !== 'assets' && tab !== 'settings' && (
-          <div className="flex items-center gap-1">
-            <button aria-label="上个月" className="outlineBtn" onClick={() => moveMonth(-1)}>
-              ‹
+      <div className="qj-subnav-bar">
+        <div className="qj-subnav-tabs" role="tablist" aria-label="记账功能导航">
+          {(
+            [
+              ['ledger', '明细'],
+              ['analytics', '统计'],
+              ['assets', '资产'],
+              ['budget', '预算'],
+              ['claims', '报销'],
+              ['settings', '设置'],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={tab === k}
+              className={tab === k ? 'active' : ''}
+              onClick={() => setTab(k)}
+            >
+              {label}
             </button>
-            <input
-              aria-label={t('Select month', '选择月份')}
-              type="month"
-              value={month}
-              onChange={(e) => e.target.value && setMonth(e.target.value)}
-            />
+          ))}
+        </div>
 
-            <button aria-label="下个月" className="outlineBtn" onClick={() => moveMonth(1)}>
-              ›
-            </button>
-          </div>
-        )}
-        <button
-          className="ml-auto outlineBtn text-sm inline-flex items-center gap-1.5"
-          disabled={busy}
-          onClick={() => file.current?.click()}
-        >
-          <Upload className="!w-3.5 !h-3.5" /> {t('Import WeChat / Alipay', '导入账单')}
-        </button>
-        <input
-          hidden
-          ref={file}
-          type="file"
-          accept=".csv,.xlsx"
-          onChange={(e) => {
-            const f = e.target.files?.[0]
-            e.target.value = ''
-            if (f)
-              run(async () => {
-                const { bills, duplicates, skipped } = await readBills(f, all)
-                const info = `重复 ${duplicates} 笔，跳过 ${skipped} 行非收支记录`
-                if (!bills.length) return alert('没有可导入的新账单。' + info)
-                const dates = bills.map((r) => r.date).sort()
-                if (!confirm(`${dates[0]} 至 ${dates.at(-1)}，${info}。确认导入 ${bills.length} 笔？`)) return
-                await api('transactions/import', 'POST', bills)
-                setMonth(dates.at(-1).slice(0, 7))
-                await sync()
-              })
-          }}
-        />
-        <button className="primary inline-flex items-center gap-1.5" onClick={() => openRecord('expense')}>
-          <Plus className="!w-4 !h-4" /> {t('Log Entry', '记一笔')}
-        </button>
+        <div className="qj-subnav-actions">
+          {tab !== 'ledger' && tab !== 'assets' && tab !== 'settings' && (
+            <div className="qj-inline-month">
+              <button type="button" aria-label="上个月" onClick={() => moveMonth(-1)}>
+                ‹
+              </button>
+              <span>
+                {year}年{String(m).padStart(2, '0')}月
+              </span>
+              <button type="button" aria-label="下个月" onClick={() => moveMonth(1)}>
+                ›
+              </button>
+            </div>
+          )}
+          <button
+            type="button"
+            className="qj-subtle-btn"
+            disabled={busy}
+            title="导入微信 CSV / 支付宝 XLSX 账单"
+            onClick={() => file.current?.click()}
+          >
+            <Upload className="!w-3.5 !h-3.5" /> <span>导入账单</span>
+          </button>
+          <input
+            hidden
+            ref={file}
+            type="file"
+            accept=".csv,.xlsx"
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              if (f)
+                run(async () => {
+                  const { bills, duplicates, skipped } = await readBills(f, all)
+                  const info = `重复 ${duplicates} 笔，跳过 ${skipped} 行非收支记录`
+                  if (!bills.length) return alert('没有可导入的新账单。' + info)
+                  const dates = bills.map((r) => r.date).sort()
+                  if (!confirm(`${dates[0]} 至 ${dates.at(-1)}，${info}。确认导入 ${bills.length} 笔？`)) return
+                  await api('transactions/import', 'POST', bills)
+                  setMonth(dates.at(-1).slice(0, 7))
+                  await sync()
+                })
+            }}
+          />
+        </div>
       </div>
 
       {tab === 'assets' && (
@@ -654,20 +684,87 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
         </div>
       )}
       {tab === 'ledger' && (
-        <div className="book-grid">
-          <div className="book-stack">
-            <div className="book-stats">
-              {[
-                [t('Expense', '支出'), monthExpense],
-                [t('Income', '收入'), monthIncome],
-                [t('Balance', '结余'), monthIncome - monthExpense],
-              ].map(([label, n], i) => (
-                <section key={label}>
-                  <span>{label}</span>
-                  <strong style={{ color: ['var(--out)', 'var(--in)', 'var(--accent)'][i] }}>{price(Number(n))}</strong>
-                </section>
-              ))}
+        <div className="space-y-4">
+          <section className={`qj-hero-card ${prefs.heroBlur ? 'is-blurred' : ''}`}>
+            <div className="qj-hero-bg" aria-hidden="true" />
+            <div className="qj-hero-scrim" aria-hidden="true" />
+            <div className="qj-hero-content">
+              <div className="qj-hero-top">
+                <div className="flex items-center gap-2">
+                  <button type="button" className="qj-month-btn" aria-label="上个月" onClick={() => moveMonth(-1)}>
+                    ‹
+                  </button>
+                  <span className="qj-month-title">
+                    {year} 年 {String(m).padStart(2, '0')} 月
+                  </span>
+                  <button type="button" className="qj-month-btn" aria-label="下个月" onClick={() => moveMonth(1)}>
+                    ›
+                  </button>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    className={`qj-hero-ghost ${prefs.heroBlur ? 'active' : ''}`}
+                    title="切换背景毛玻璃模糊效果"
+                    onClick={() => {
+                      const next = { ...prefs, heroBlur: !prefs.heroBlur }
+                      setPrefs(next)
+                      localStorage.setItem('ledger-display', JSON.stringify(next))
+                    }}
+                  >
+                    <SlidersHorizontal className="!w-3.5 !h-3.5" />
+                    <span>{prefs.heroBlur ? '毛玻璃' : '清晰'}</span>
+                  </button>
+                  <button type="button" className="qj-hero-ghost" onClick={() => openRecord('transfer')}>
+                    <ArrowLeftRight className="!w-3.5 !h-3.5" /> 转账
+                  </button>
+                  <button
+                    type="button"
+                    className="qj-hero-ghost"
+                    title={hideAmount ? '显示金额' : '隐藏金额'}
+                    onClick={() => setHideAmount((v) => !v)}
+                  >
+                    {hideAmount ? <EyeOff className="!w-4 !h-4" /> : <Eye className="!w-4 !h-4" />}
+                  </button>
+                </div>
+              </div>
+              <div className="qj-hero-metrics">
+                <div>
+                  <small>本月支出</small>
+                  <strong className="tabular-nums">{price(monthExpense)}</strong>
+                </div>
+                <div>
+                  <small>本月收入</small>
+                  <strong className="tabular-nums">{price(monthIncome)}</strong>
+                </div>
+                <div>
+                  <small>本月结余</small>
+                  <strong className="tabular-nums">{price(monthIncome - monthExpense)}</strong>
+                </div>
+              </div>
+              {totalBudgetRow && !prefs.noBudget && (
+                <button type="button" className="qj-budget-strip" onClick={() => setTab('budget')}>
+                  <div className="flex items-center justify-between text-xs mb-1.5">
+                    <span>
+                      月预算 {price(cap)} · {spent > cap ? `已超支 ${price(spent - cap)}` : `剩余 ${price(cap - spent)}`}
+                    </span>
+                    <span className="tabular-nums opacity-90">
+                      {cap > 0 ? Math.min(100, Math.round((spent / cap) * 100)) : 0}% ›
+                    </span>
+                  </div>
+                  <div className="qj-budget-track">
+                    <div
+                      className={`qj-budget-fill ${spent > cap ? 'over' : ''}`}
+                      style={{ width: `${cap > 0 ? Math.min(100, (spent / cap) * 100) : 0}%` }}
+                    />
+                  </div>
+                </button>
+              )}
             </div>
+          </section>
+
+          <div className="book-grid">
+          <div className="book-stack">
             {!prefs.noChart && (
               <section>
                 <h2>每日收支</h2>
@@ -788,54 +885,101 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
             )}
           </div>
           <div className="book-stack">
-            <section>
-              <div className="flex items-center justify-between">
-                <h2>
-                  {year} 年 {m} 月
-                </h2>
-                <button className="text-sm text-blue-600" onClick={() => pick('')}>
-                  整月
-                </button>
-              </div>
-              <div className="book-calendar">
-                {Array.from('一二三四五六日').map((x) => (
-                  <span key={x}>{x}</span>
-                ))}
-                {daily.map(({ date, spent, earned }, i) => (
-                  <button
-                    key={date}
-                    aria-label={date}
-                    aria-pressed={day === date}
-                    className={date === today ? 'today' : ''}
-                    onClick={() => selectDay(date)}
-                    style={{ gridColumnStart: i === 0 ? ((new Date(year, m - 1, 1).getDay() + 6) % 7) + 1 : undefined }}
-                  >
-                    {i + 1}
-                    {spent > 0 && <small style={{ color: 'var(--out)' }}>−{spent.toFixed(2)}</small>}
-                    {earned > 0 && <small style={{ color: 'var(--in)' }}>+{earned.toFixed(2)}</small>}
-                  </button>
-                ))}
-              </div>
-            </section>
+            {showCalendar && (
+              <section>
+                <div className="flex items-center justify-between">
+                  <h2>
+                    {year} 年 {m} 月日历
+                  </h2>
+                  <div className="flex items-center gap-3">
+                    {day && (
+                      <button type="button" className="text-xs text-[#2563EB]" onClick={() => pick('')}>
+                        查看整月
+                      </button>
+                    )}
+                    <button type="button" className="text-xs text-[var(--muted)]" onClick={() => setShowCalendar(false)}>
+                      收起
+                    </button>
+                  </div>
+                </div>
+                <div className="book-calendar">
+                  {Array.from('一二三四五六日').map((x) => (
+                    <span key={x}>{x}</span>
+                  ))}
+                  {daily.map(({ date, spent, earned }, i) => (
+                    <button
+                      key={date}
+                      aria-label={date}
+                      aria-pressed={day === date}
+                      className={date === today ? 'today' : ''}
+                      onClick={() => selectDay(date)}
+                      style={{ gridColumnStart: i === 0 ? ((new Date(year, m - 1, 1).getDay() + 6) % 7) + 1 : undefined }}
+                    >
+                      {i + 1}
+                      {spent > 0 && <small style={{ color: 'var(--out)' }}>−{spent.toFixed(2)}</small>}
+                      {earned > 0 && <small style={{ color: 'var(--in)' }}>+{earned.toFixed(2)}</small>}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
             <section className="!p-0 flex flex-col overflow-hidden">
-              <div className="flex flex-wrap gap-2 items-center px-4 pt-4 pb-3 border-b border-[var(--line)]">
-                <h2>{day || '本月'}明细</h2>
-                <input
-                  type="search"
-                  className="min-w-0 flex-1"
-                  placeholder="搜索分类、备注、账户或金额"
-                  value={query}
-                  onChange={(e) => search(e.target.value)}
-                />
-                {selectedAccObj && (
-                  <button className="outlineBtn" onClick={() => setAccountFilter(null)}>
-                    {selectedAccObj.name} ×
+              <div className="qj-ledger-toolbar">
+                <div className="qj-filter-pills">
+                  {(
+                    [
+                      ['all', '全部'],
+                      ['expense', '支出'],
+                      ['income', '收入'],
+                      ['transfer', '转账'],
+                    ] as const
+                  ).map(([k, lbl]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      className={typeFilter === k ? 'active' : ''}
+                      onClick={() => setTypeFilter(k)}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-center gap-2 flex-1 min-w-[180px]">
+                  <input
+                    type="search"
+                    className="qj-search-input"
+                    placeholder="搜索分类、备注、账户或金额"
+                    value={query}
+                    onChange={(e) => search(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className={`qj-subtle-btn ${showCalendar ? 'active' : ''}`}
+                    title="显示/隐藏日历"
+                    onClick={() => setShowCalendar((v) => !v)}
+                  >
+                    <CalendarDays className="!w-3.5 !h-3.5" />
+                    <span>日历</span>
                   </button>
-                )}
-                {category && (
-                  <button className="outlineBtn" onClick={() => filter('')}>
-                    {category} ×
-                  </button>
+                </div>
+                {(selectedAccObj || category || day) && (
+                  <div className="flex items-center gap-1.5 flex-wrap w-full">
+                    {day && (
+                      <button type="button" className="qj-active-tag" onClick={() => pick('')}>
+                        {day} ×
+                      </button>
+                    )}
+                    {selectedAccObj && (
+                      <button type="button" className="qj-active-tag" onClick={() => setAccountFilter(null)}>
+                        {selectedAccObj.name} ×
+                      </button>
+                    )}
+                    {category && (
+                      <button type="button" className="qj-active-tag" onClick={() => filter('')}>
+                        {category} ×
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
 
@@ -867,15 +1011,22 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                         </small>
                       </div>
                       <div className="divide-y divide-[var(--line)]">
-                        {items.map((item) =>
-                          item._kind === 'transfer' ? (
-                            <div key={'tr-' + item.id} className="bill-row">
-                              <span className="bill-badge transfer">转账</span>
+                        {items.map((item) => {
+                          const meta = getCategoryMeta(
+                            item._kind === 'transfer' ? '转账' : item.category,
+                            item._kind === 'transfer' ? 'transfer' : item.type,
+                          )
+                          const CatIcon = meta.icon
+                          return item._kind === 'transfer' ? (
+                            <div key={'tr-' + item.id} className="bill-row qj-bill-row">
+                              <span className="qj-row-icon" style={{ background: meta.bg, color: meta.color }}>
+                                <CatIcon className="!w-4 !h-4" />
+                              </span>
                               <div className="min-w-0 flex-1">
-                                <div className="text-sm font-medium">
+                                <div className="text-sm font-semibold text-[var(--ink)]">
                                   {accName(item.fromAccountId)} → {accName(item.toAccountId)}
                                 </div>
-                                {item.notes && <small>{item.notes}</small>}
+                                {item.notes && <small className="block truncate">{item.notes}</small>}
                               </div>
                               <strong className="tabular-nums text-sm text-[var(--accent)]">
                                 {price(item.amount)}
@@ -895,11 +1046,24 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                               </button>
                             </div>
                           ) : (
-                            <div key={'tx-' + item.id} className="bill-row">
-                              <span className={'bill-badge ' + item.type}>{item.category}</span>
+                            <div
+                              key={'tx-' + item.id}
+                              className="bill-row qj-bill-row cursor-pointer"
+                              onClick={() => openRecord(item.type === 'income' ? 'income' : 'expense', item)}
+                            >
+                              <span className="qj-row-icon" style={{ background: meta.bg, color: meta.color }}>
+                                <CatIcon className="!w-4 !h-4" />
+                              </span>
                               <div className="min-w-0 flex-1">
-                                <div className="text-sm font-medium flex items-center gap-2 flex-wrap">
-                                  {item.notes && item.notes !== item.category && <span>{item.notes}</span>}
+                                <div className="text-sm font-semibold text-[var(--ink)] flex items-center gap-1.5 flex-wrap">
+                                  <span>{item.category}</span>
+                                  {item.notes && item.notes !== item.category && (
+                                    <span className="text-xs font-normal text-[var(--muted)] truncate max-w-[200px]">
+                                      · {item.notes}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                                   <span className="text-[11px] px-1.5 py-0.5 rounded bg-[var(--surface)] text-[var(--muted)]">
                                     {accName(item.accountId, item.account)}
                                   </span>
@@ -909,7 +1073,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                                 </div>
                               </div>
                               <strong
-                                className={`tabular-nums text-sm ${item.type === 'income' ? 'text-[var(--in)]' : 'text-[var(--out)]'}`}
+                                className={`tabular-nums text-sm font-bold ${item.type === 'income' ? 'text-[var(--in)]' : 'text-[var(--out)]'}`}
                               >
                                 {item.type === 'income' ? '+' : '−'}
                                 {price(item.amount)}
@@ -917,19 +1081,20 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                               <button
                                 title="删除账单"
                                 className="p-1 text-[var(--muted)]"
-                                onClick={() =>
+                                onClick={(e) => {
+                                  e.stopPropagation()
                                   confirm('删除这笔账单并恢复余额？') &&
-                                  run(async () => {
-                                    await api('transactions/' + item.id, 'DELETE')
-                                    await sync()
-                                  })
-                                }
+                                    run(async () => {
+                                      await api('transactions/' + item.id, 'DELETE')
+                                      await sync()
+                                    })
+                                }}
                               >
                                 <Trash2 className="!w-3.5 !h-3.5" />
                               </button>
                             </div>
-                          ),
-                        )}
+                          )
+                        })}
                       </div>
                     </div>
                   )
@@ -937,10 +1102,78 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
               </div>
             </section>
           </div>
+          </div>
         </div>
       )}
       {tab === 'analytics' && (
-        <div className="financeGrid !grid-rows-1 !h-[420px]">
+        <div className="space-y-4">
+          <section className="qj-rank-card">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <h2>{kind === 'expense' ? '支出分类排行' : '收入分类排行'}</h2>
+              <div className="qj-filter-pills">
+                {(['expense', 'income'] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    className={kind === k ? 'active' : ''}
+                    onClick={() => {
+                      choose(k)
+                      filter('')
+                    }}
+                  >
+                    {k === 'expense' ? '支出' : '收入'}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {slices.length > 0 ? (
+              <div className="qj-rank-list">
+                {slices.map(({ name, value }) => {
+                  const meta = getCategoryMeta(name, kind)
+                  const Icon = meta.icon
+                  const pct = total > 0 ? (value / total) * 100 : 0
+                  const count = (kind === 'expense' ? out : ins).filter((r) => r.category === name).length
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      className="qj-rank-row"
+                      onClick={() => {
+                        filter(name)
+                        setTypeFilter(kind)
+                        setTab('ledger')
+                      }}
+                    >
+                      <span className="qj-row-icon" style={{ background: meta.bg, color: meta.color }}>
+                        <Icon className="!w-4 !h-4" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between text-sm mb-1">
+                          <span className="font-semibold text-[var(--ink)]">
+                            {name}
+                            <small className="ml-1.5 text-xs font-normal text-[var(--muted)]">
+                              {pct.toFixed(1)}% · {count}笔
+                            </small>
+                          </span>
+                          <strong className="tabular-nums text-sm text-[var(--ink)]">{price(value)}</strong>
+                        </div>
+                        <div className="qj-rank-track">
+                          <div
+                            className="qj-rank-fill"
+                            style={{ width: `${Math.max(2, pct)}%`, background: meta.color }}
+                          />
+                        </div>
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            ) : (
+              <small className="block py-6 text-center text-[var(--muted)]">本月暂无{kind === 'expense' ? '支出' : '收入'}记录</small>
+            )}
+          </section>
+
+          <div className="financeGrid !grid-rows-1 !h-[420px]">
           <section>
             <h2>{t('Sankey Cashflow · CNY', '资金流向 · 元')}</h2>
             {loaded ? <Flow ins={ins} outs={out} /> : <small className="m-auto">{t('Loading…', '加载中…')}</small>}
@@ -954,7 +1187,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                   '24px repeat(' + Math.ceil((((new Date(year, m - 1, 1).getDay() + 6) % 7) + days) / 7) + ',1fr)',
               }}
             >
-              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
+              {['一', '二', '三', '四', '五', '六', '日'].map((d) => (
                 <small key={d}>{d}</small>
               ))}
               {daily.map(({ date, items, spent }, i) => (
@@ -973,13 +1206,14 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
               ))}
             </div>
             <small className="heatKey">
-              Less
+              少
               {[1, 2, 3, 4].map((n) => (
                 <i key={n} data-tone={n} />
               ))}
-              More
+              多
             </small>
           </section>
+          </div>
         </div>
       )}
       {tab === 'claims' && (
@@ -1087,7 +1321,12 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
       {tab === 'settings' && (
         <section className="book-settings">
           <h2>账单显示</h2>
-          {Object.entries({ plain: '隐藏金额千分位', noChart: '隐藏每日收支图', noBudget: '隐藏账单页预算' }).map(
+          {Object.entries({
+            heroBlur: '账单顶部森林背景开启毛玻璃模糊',
+            plain: '隐藏金额千分位',
+            noChart: '隐藏每日收支图',
+            noBudget: '隐藏账单页预算',
+          }).map(
             ([key, label]) => (
               <label key={key}>
                 {label}
@@ -1242,193 +1481,21 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
           </form>
         </Modal>
       ) : modal === 'record' ? (
-        <Modal title={t('Log Entry', '记一笔')} close={close}>
-          <div className="seg-tabs w-full">
-            {(
-              [
-                ['expense', t('Expense', '支出')],
-                ['income', t('Income', '收入')],
-                ['transfer', t('Transfer', '转账')],
-              ] as const
-            ).map(([k, lbl]) => (
-              <button
-                key={k}
-                type="button"
-                className="flex-1"
-                aria-pressed={recordMode === k}
-                onClick={() => {
-                  setRecordMode(k)
-                  if (k !== 'transfer') edit({ ...draft, type: k, category: k === 'income' ? '实习' : '餐饮' })
-                }}
-              >
-                {lbl}
-              </button>
-            ))}
-          </div>
-
-          {recordMode === 'transfer' ? (
-            <form
-              className="stageForm"
-              onSubmit={(e) => {
-                e.preventDefault()
-                run(async () => {
-                  await api('transfers', 'POST', {
-                    fromAccountId: Number(draft.fromAccountId),
-                    toAccountId: Number(draft.toAccountId),
-                    amount: Number(draft.amount),
-                    date: draft.date,
-                    notes: draft.notes || '',
-                  })
-                  afterSave()
-                  close()
-                  await sync()
-                })
-              }}
-            >
-              <label>
-                转出账户
-                <select {...field('fromAccountId')}>
-                  {liquid.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name} ({money(Number(a.balance))})
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                转入账户
-                <select {...field('toAccountId')}>
-                  {liquid.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name} ({money(Number(a.balance))})
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                金额（元）
-                <input required type="number" min=".01" step=".01" autoFocus {...field('amount')} />
-              </label>
-              <label>
-                日期
-                <input required type="date" {...field('date')} />
-              </label>
-              <label className="wide">
-                备注
-                <input {...field('notes')} placeholder="选填" />
-              </label>
-              <button className="primary wide" disabled={busy}>
-                确认转账
-              </button>
-            </form>
-          ) : (
-            <>
-              <div className="quick">
-                <input value={text} placeholder="例如 昨晚支付宝聚餐 86 元" onChange={(e) => type(e.target.value)} />
-                <button
-                  disabled={busy || !text.trim()}
-                  onClick={() =>
-                    run(async () => {
-                      const result = await api('ai/parse-expense', 'POST', { text: text.replace('昨晚', '昨天晚上') })
-                      const matchedAcc = liquid.find(
-                        (a) => a.name.includes(result.account) || result.account.includes(a.name.slice(0, 2)),
-                      )
-                      setRecordMode(result.type === 'income' ? 'income' : 'expense')
-                      edit({ ...draft, ...result, accountId: matchedAcc?.id ?? draft.accountId, notes: text })
-                    })
-                  }
-                >
-                  智能识别
-                </button>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {(recordMode === 'income' ? INCOME_CATS : EXPENSE_CATS).map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    className={`px-2.5 py-1 text-xs rounded-lg border ${draft.category === c ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--accent-hover)] font-semibold' : 'border-[var(--line)] bg-white text-[var(--muted)]'}`}
-                    onClick={() => edit({ ...draft, category: c })}
-                  >
-                    {c}
-                  </button>
-                ))}
-              </div>
-              <form
-                className="stageForm"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  run(async () => {
-                    const accObj = accounts.find((a) => a.id === Number(draft.accountId))
-                    await api('transactions', 'POST', {
-                      category: String(draft.category || '其他').trim(),
-                      date: draft.date,
-                      account: accObj?.name || draft.account || 'WeChat Pay',
-                      accountId: accObj?.id ?? null,
-                      notes: draft.notes || '',
-                      splitType: draft.splitType || 'none',
-                      type: recordMode,
-                      friendId: Number(draft.friendId) || null,
-                      amount: Number(draft.amount),
-                      settlementStatus: initial(draft.splitType || 'none'),
-                    })
-                    afterSave()
-                    close()
-                    await sync()
-                  })
-                }}
-              >
-                <label>
-                  金额（元）
-                  <input required type="number" min=".01" step=".01" autoFocus {...field('amount')} />
-                </label>
-                <label>
-                  账户
-                  <select {...field('accountId')}>
-                    {liquid.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name} ({money(Number(a.balance))})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  分类
-                  <input required pattern=".*\S.*" {...field('category')} />
-                </label>
-                <label>
-                  日期
-                  <input required type="date" {...field('date')} />
-                </label>
-                <label>
-                  分摊与报销
-                  <select {...field('splitType')}>
-                    <option value="none">无</option>
-                    <option value="aa">AA 分摊</option>
-                    <option value="reimburse">报销</option>
-                  </select>
-                </label>
-                <label>
-                  关联联系人
-                  <select {...field('friendId')}>
-                    <option value="">无</option>
-                    {friends.map((f) => (
-                      <option key={f.id} value={f.id}>
-                        {f.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="wide">
-                  备注
-                  <input {...field('notes')} placeholder="选填" />
-                </label>
-                <button className="primary wide" disabled={busy}>
-                  保存账单
-                </button>
-              </form>
-            </>
-          )}
-        </Modal>
+        <QianjiRecordSheet
+          initialMode={recordMode}
+          initialDraft={draft}
+          editingTx={editingTx}
+          accounts={accounts}
+          friends={friends}
+          onClose={() => {
+            setEditingTx(null)
+            close()
+          }}
+          onSaved={async () => {
+            afterSave()
+            await sync()
+          }}
+        />
       ) : (
         modal &&
         !['addAccount', 'calibrate'].includes(modal) && (
@@ -1464,6 +1531,15 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
           </Modal>
         )
       )}
+      <button
+        type="button"
+        className="qj-fab"
+        aria-label="记一笔"
+        onClick={() => openRecord('expense')}
+      >
+        <Plus className="!w-5 !h-5" />
+        <span>记一笔</span>
+      </button>
     </>
   )
 }

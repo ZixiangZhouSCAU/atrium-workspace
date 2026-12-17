@@ -24,6 +24,9 @@ export interface ConnectionConfig {
 }
 
 const STORAGE_KEY = 'atrium-connection'
+export const DEFAULT_CLOUD_SERVER = normalizeServerUrl(
+  (import.meta as any).env?.VITE_CLOUD_SERVER_URL || 'http://8.138.37.150:3001',
+)
 
 declare global {
   interface Window {
@@ -67,7 +70,12 @@ export function getConnection(): ConnectionConfig {
           : 'local'
       return {
         mode,
-        serverUrl: typeof raw.serverUrl === 'string' ? normalizeServerUrl(raw.serverUrl) : '',
+        serverUrl:
+          typeof raw.serverUrl === 'string' && raw.serverUrl.trim()
+            ? normalizeServerUrl(raw.serverUrl)
+            : mode === 'cloud'
+              ? DEFAULT_CLOUD_SERVER
+              : '',
         token: typeof raw.token === 'string' ? raw.token : '',
         user: raw.user && typeof raw.user === 'object' ? raw.user : null,
       }
@@ -75,7 +83,12 @@ export function getConnection(): ConnectionConfig {
   } catch {
     // ignore corrupted localStorage
   }
-  return { mode: fallbackMode, serverUrl: '', token: '', user: null }
+  return {
+    mode: fallbackMode,
+    serverUrl: fallbackMode === 'cloud' ? DEFAULT_CLOUD_SERVER : '',
+    token: '',
+    user: null,
+  }
 }
 
 export function saveConnection(patch: Partial<ConnectionConfig>): ConnectionConfig {

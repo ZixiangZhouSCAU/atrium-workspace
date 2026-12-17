@@ -24,19 +24,19 @@ interface I18nCtx {
 }
 
 const Ctx = createContext<I18nCtx>({
-  lang: 'en',
+  lang: 'zh',
   setLang: () => {},
   toggleLang: () => {},
-  t: (en) => en,
-  pageLabel: (p) => PAGE_LABELS[p].en,
+  t: (_en, zh) => zh,
+  pageLabel: (p) => PAGE_LABELS[p].zh,
   syncFromServer: () => {},
 })
 
 function readInitialLang(): Lang {
   try {
-    return localStorage.getItem('atrium-lang') === 'zh' ? 'zh' : 'en'
+    return localStorage.getItem('atrium-lang') === 'en' ? 'en' : 'zh'
   } catch {
-    return 'en'
+    return 'zh'
   }
 }
 

@@ -14,6 +14,7 @@ import {
 import {
   api,
   cloudAuthRequest,
+  DEFAULT_CLOUD_SERVER,
   getConnection,
   isNativeMobile,
   normalizeServerUrl,
@@ -47,7 +48,8 @@ export default function AuthGate({
     allowLocal ? (initialMode ?? saved.mode) : 'cloud',
   )
   const [cloudTab, setCloudTab] = useState<'login' | 'register'>('login')
-  const [serverUrl, setServerUrl] = useState(saved.serverUrl || '')
+  const [serverUrl, setServerUrl] = useState(saved.serverUrl || DEFAULT_CLOUD_SERVER)
+  const [showServerConfig, setShowServerConfig] = useState(false)
   const [probeState, setProbeState] = useState<{ ok: boolean; text: string } | null>(null)
   const [probing, setProbing] = useState(false)
 
@@ -233,12 +235,21 @@ export default function AuthGate({
 
             {!cloudHost && (
               <div className="space-y-1.5">
-                <label className="block text-xs text-[var(--muted)]">
+                <div className="flex items-center justify-between text-xs text-[var(--muted)]">
                   <span className="inline-flex items-center gap-1">
                     <Server className="!w-3.5 !h-3.5 text-[#2563EB]" />
-                    {t('Cloud Server Address', '云端服务器地址')}
+                    官方云服务器已自动配置
                   </span>
-                  <div className="mt-1 flex gap-1.5">
+                  <button
+                    type="button"
+                    className="text-xs text-[#2563EB] hover:underline bg-transparent border-0 p-0"
+                    onClick={() => setShowServerConfig((v) => !v)}
+                  >
+                    {showServerConfig ? '收起' : '自定义服务器'}
+                  </button>
+                </div>
+                {showServerConfig && (
+                  <div className="flex gap-1.5">
                     <input
                       type="text"
                       value={serverUrl}
@@ -246,25 +257,25 @@ export default function AuthGate({
                         setServerUrl(e.target.value)
                         setProbeState(null)
                       }}
-                      placeholder="http://你的服务器IP:3001"
-                      className="flex-1 min-w-0 px-3 py-2 text-xs font-mono border border-[var(--line)] rounded-xl bg-white/90 text-[var(--ink)] focus:border-[#2563EB] outline-none"
+                      placeholder={DEFAULT_CLOUD_SERVER}
+                      className="flex-1 min-w-0 px-3 py-2 text-xs font-mono rounded-xl bg-[#f5f6f8] text-[var(--ink)] outline-none border-0"
                     />
                     <button
                       type="button"
                       disabled={probing}
                       onClick={handleProbe}
-                      className="outlineBtn text-xs px-2.5 whitespace-nowrap"
+                      className="text-xs px-3 py-2 rounded-xl bg-[#eff6ff] text-[#2563EB] font-medium whitespace-nowrap border-0"
                     >
-                      {probing ? t('Testing…', '检测中…') : t('Test', '测试连通')}
+                      {probing ? '检测中…' : '测试连通'}
                     </button>
                   </div>
-                </label>
+                )}
                 {probeState && (
                   <div
-                    className={`text-xs flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border ${
+                    className={`text-xs flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg ${
                       probeState.ok
-                        ? 'bg-[#EFF6FF] border-[#BFDBFE] text-[#1E40AF]'
-                        : 'bg-red-50 border-red-200 text-red-700'
+                        ? 'bg-[#EFF6FF] text-[#1E40AF]'
+                        : 'bg-red-50 text-red-700'
                     }`}
                   >
                     {probeState.ok ? (
