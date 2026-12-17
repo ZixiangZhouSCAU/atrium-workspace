@@ -399,7 +399,7 @@ export default function SettingsModal({
                       {PROVIDERS.map((p) => (
                         <button
                           key={p.id}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${cfg.provider === p.id ? 'bg-[#2563EB] text-white border-[#2563EB]' : 'border-[var(--line)] bg-white text-[var(--ink)]'}`}
+                          className={`px-3 py-1.5 rounded-md text-xs font-medium border ${cfg.provider === p.id ? 'bg-[#EFF4FF] text-[#3370FF] border-[#C2D4FF]' : 'border-[var(--line)] bg-white text-[var(--ink)]'}`}
                           onClick={() => setCfg({ ...cfg, provider: p.id, baseUrl: p.baseUrl, model: p.model })}
                         >
                           {p.label}
