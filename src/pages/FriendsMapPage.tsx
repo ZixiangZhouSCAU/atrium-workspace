@@ -1,3 +1,5 @@
+import { Action, FieldInput } from '../design-system/actions'
+import { Button, Chip } from '@heroui/react'
 ﻿import { useEffect, useMemo, useState } from 'react'
 import { getMap, registerMap } from 'echarts/core'
 import { Plus, ChevronDown, ChevronUp } from 'lucide-react'
@@ -8,6 +10,8 @@ import Modal from '../components/Modal'
 import Satellite from './Satellite'
 import cities from './cities'
 import './workbench.css'
+import './knowledge.css'
+import { MapPinned, Orbit, Network, Map as MapIcon } from 'lucide-react'
 
 const brandBlue = '#2563EB'
 
@@ -331,23 +335,26 @@ export default function FriendsMapPage({ refresh }: { refresh?: () => void }) {
   return (
     <>
       <div className="title benchTitle">
-        <h1>{t('Network Map', '人脉地图')}</h1>
-        <input
+        <h1 className="flex items-center gap-2"><MapPinned />{t('Network Map', '人脉地图')}</h1>
+        <FieldInput
           className="push outlineBtn"
           type="search"
           placeholder={t('Search city, organization, or name…', '搜索城市、单位或姓名…')}
           value={filter}
           onChange={(e) => search(e.target.value)}
         />
+        <div className="knowledge-modes">
         {[t('Satellite','卫星影像'),t('Atlas Map', '地理热力图'), t('Relationship Graph', '关系图谱')].map((label, i) => (
-          <button key={i} className="viewTab" aria-pressed={mode===i} onClick={() => toggle(i)}>
+          <Button size="sm" key={i} variant={mode === i ? 'secondary' : 'ghost'} aria-pressed={mode===i} onPress={() => toggle(i)}>
+            {i === 0 ? <Orbit size={15}/> : i === 1 ? <MapIcon size={15}/> : <Network size={15}/>}
             {label}
-          </button>
+          </Button>
         ))}
-        <button className="inlineAction" onClick={() => edit(0)}>
+        </div>
+        <Button size="sm" className="knowledge-primary" onPress={() => edit(0)}>
           <Plus />
           {t('Add Contact', '添加好友')}
-        </button>
+        </Button>
       </div>
       <div className="bench">
         <section className="atlas">
@@ -372,8 +379,8 @@ export default function FriendsMapPage({ refresh }: { refresh?: () => void }) {
           )}
         </section>
         <section id="directory">
-          <h2>{t('Contact Radar', '人脉雷达')}</h2>
-          {!order.length && <small>No matching contacts found.</small>}
+          <h2 className="flex items-center justify-between">{t('Contact Radar', '人脉雷达')}<Chip size="sm" variant="soft">{t(`${order.length} cities`, `${order.length} 座城市`)}</Chip></h2>
+          {!order.length && <small>{t('No matching contacts found.', '没有匹配的联系人。')}</small>}
           {order
             .filter((city) => all || filter || city === active || pinned.has(city))
             .map((city) => {
@@ -381,15 +388,15 @@ export default function FriendsMapPage({ refresh }: { refresh?: () => void }) {
                 open = expanded.includes(city)
               return (
                 <div key={city} className="cityGroup">
-                  <button className="cityHead" onClick={() => select(city)}>
+                  <Action className="cityHead" onClick={() => select(city)}>
                     {city === active && <i />}
                     {city} · {rows.length} {t(rows.length === 1 ? 'contact' : 'contacts', '人')}
                     <small className="push">
                       {city === active ? t('Active', '当前选中') : pinned.has(city) ? t('Pinned', '已置顶') : t('View city', '查看城市')}
                     </small>
-                  </button>
+                  </Action>
                   {rows.slice(0, open ? undefined : 2).map((f) => (
-                    <button className="person" key={f.id} onClick={() => edit(f.id)}>
+                    <Action className="person" key={f.id} onClick={() => edit(f.id)}>
                       <b>{f.name[0]}</b>
                       <span>
                         <strong>{f.name}</strong>
@@ -397,24 +404,24 @@ export default function FriendsMapPage({ refresh }: { refresh?: () => void }) {
                         {[f.organization, f.role].filter(Boolean).join(' · ')}
                         <small>{activity(f, logs.find((l) => l.friendId === f.id))}</small>
                       </span>
-                    </button>
+                    </Action>
                   ))}
                   {rows.length > 2 && (
-                    <button
+                    <Action
                       className="add"
                       onClick={() => expand(open ? expanded.filter((n) => n !== city) : [...expanded, city])}
                     >
                       {open ? <ChevronUp /> : <ChevronDown />}
                       {open ? t('Collapse', '收起') : t(`Show all ${rows.length}`, `展开全部 ${rows.length} 人`)}
-                    </button>
+                    </Action>
                   )}
                 </div>
               )
             })}
           {!filter && order.some((c) => c !== active && !pinned.has(c)) && (
-            <button className="inlineAction" onClick={() => showAll(!all)}>
+            <Action className="inlineAction" onClick={() => showAll(!all)}>
               {all ? t('Show active & pinned cities only', '仅显示当前与置顶城市') : t(`All Cities · ${order.length}`, `全部城市 · ${order.length}`)}
-            </button>
+            </Action>
           )}
         </section>
       </div>
@@ -457,7 +464,7 @@ export default function FriendsMapPage({ refresh }: { refresh?: () => void }) {
             }).map(([key, title]) => (
               <label key={key}>
                 {title}
-                <input
+                <FieldInput
                   name={key}
                   required={['name', 'city'].includes(key)}
                   pattern={key === 'name' ? '.*\\S.*' : undefined}
@@ -473,14 +480,14 @@ export default function FriendsMapPage({ refresh }: { refresh?: () => void }) {
                 <option key={c}>{c}</option>
               ))}
             </datalist>
-            <button disabled={busy} className="primary">
+            <Action disabled={busy} className="primary">
               {t('Save Contact', '保存好友')}
-            </button>
+            </Action>
           </form>
           {current && (
             <>
               <div className="benchTools">
-                <button
+                <Action
                   disabled={busy}
                   onClick={() =>
                     mutate(async () => {
@@ -495,8 +502,8 @@ export default function FriendsMapPage({ refresh }: { refresh?: () => void }) {
                 >
                   {pinned.has(current.city) ? 'Unpin ' : 'Pin '}
                   {current.city}
-                </button>
-                <button
+                </Action>
+                <Action
                   className="push"
                   disabled={busy}
                   onClick={() =>
@@ -508,7 +515,7 @@ export default function FriendsMapPage({ refresh }: { refresh?: () => void }) {
                   }
                 >
                   Delete Contact
-                </button>
+                </Action>
               </div>
               <h2>{t('Interaction Log', '互动记录')}</h2>
               <form
@@ -525,10 +532,10 @@ export default function FriendsMapPage({ refresh }: { refresh?: () => void }) {
                     })
                 }}
               >
-                <input name="content" required placeholder={t('What did you catch up on today?', '今天聊了什么？')} />
-                <button disabled={busy} className="outlineBtn">
+                <FieldInput name="content" required placeholder={t('What did you catch up on today?', '今天聊了什么？')} />
+                <Action disabled={busy} className="outlineBtn">
                   {t('Log Interaction', '记录新互动')}
-                </button>
+                </Action>
               </form>
               {logs
                 .filter((l) => l.friendId === current.id)

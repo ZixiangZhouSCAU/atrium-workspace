@@ -1,12 +1,18 @@
+import { Picker } from '../design-system/fields'
+import { Action, FieldInput } from '../design-system/actions'
+import { Button, Chip } from '@heroui/react'
 import { lazy, Suspense, useRef, useEffect, useState } from 'react'
-import { ChevronDown, FolderClosed, FileText, IdCard, Plus, Trash2, Upload, GitCommitHorizontal } from 'lucide-react'
+import { ChevronDown, FolderClosed, FileText, IdCard, Plus, Trash2, Upload } from 'lucide-react'
 import { api, failure, type Data } from '../api'
 import { useI18n } from '../i18n'
 import Modal from '../components/Modal'
 import ProfileEditor from '../components/ProfileEditor'
 import GrowthRoadmap from '../components/GrowthRoadmap'
 import { FolderPreview, Certificate, MaterialEditor, Wallet } from '../components/Materials'
+import { EmptyState, SegmentedControl } from '../design-system'
 import './vault.css'
+import './knowledge.css'
+import { FolderInput, FileSpreadsheet } from 'lucide-react'
 
 const Autofill = lazy(() => import('../components/Autofill'))
 const Watermark = lazy(() => import('../components/Watermark'))
@@ -40,11 +46,20 @@ export default function VaultPage() {
     [profile, setProfile] = useState<Data>(),
     [papers, setPapers] = useState<Data[]>([]),
     [projects, setProjects] = useState<Data[]>([])
-  const [selected, select] = useState(ALL),
+  const [selected, select] = useState(
+      location.hash === '#vault/growth' ? ROADMAP : /^#vault\/profile(?:\/|$)/.test(location.hash) ? PROFILE : ALL,
+    ),
     [expanded, toggle] = useState(true)
   const [dialog, open] = useState(''),
     [draft, edit] = useState<Data>()
 
+  const [loadFailed, setLoadFailed] = useState(false)
+  function retry() {
+    setLoadFailed(false)
+    load().catch(() => setLoadFailed(true))
+  }
+
+  const linkedItem = Number(location.hash.match(/^#vault\/credentials\/(\d+)$/)?.[1])
   async function load() {
     const [g, c, p, ps, prs] = await Promise.all([
       api<Data[]>('credential_groups'),
@@ -55,13 +70,14 @@ export default function VaultPage() {
     ])
     setGroups(g)
     setItems(c)
+    if (linkedItem && !profile) edit(c.find((item) => item.id === linkedItem))
     setProfile(p)
     setPapers(ps)
     setProjects(prs)
   }
 
   useEffect(() => {
-    load().catch(failure)
+    retry()
   }, [])
 
   async function save(patch: Data) {
@@ -79,7 +95,7 @@ export default function VaultPage() {
     const label = lang === 'zh' ? g.name : groupLabel(g)
     return (
       <div className={g.parentId ? 'child' : ''} key={g.id} aria-current={selected === g.id ? 'true' : undefined}>
-        <button
+        <Action
           onClick={() => {
             select(g.id)
             if (g.id === HONORS) toggle(true)
@@ -88,18 +104,18 @@ export default function VaultPage() {
           {!g.parentId && <Icon />}
           {label}
           {g.id > HONORS && <small>{count}</small>}
-        </button>
+        </Action>
         {g.id === HONORS && (
-          <button
+          <Action
             aria-label="Toggle certificates sub-groups"
             aria-expanded={expanded}
             onClick={() => toggle(!expanded)}
           >
             <ChevronDown />
-          </button>
+          </Action>
         )}
         {g.id > WALLET && !count && (
-          <button
+          <Action
             aria-label={'Delete ' + label}
             onClick={async () => {
               if (!confirm(`Delete empty group "${label}"?`)) return
@@ -113,7 +129,7 @@ export default function VaultPage() {
             }}
           >
             <Trash2 />
-          </button>
+          </Action>
         )}
       </div>
     )
@@ -129,153 +145,185 @@ export default function VaultPage() {
 
   return (
     <>
-      <div className="title justify-between flex-wrap">
-        <div className="flex items-center gap-3">
-          <h1>{t('Personal Vault', '个人档案')}</h1>
-          <div className="seg-tabs">
-            <button aria-pressed={selected !== ROADMAP} onClick={() => select(ALL)}>
-              {t('Archive & Certificates', '档案与证书')}
-            </button>
-            <button aria-pressed={selected === ROADMAP} onClick={() => select(ROADMAP)}>
-              {t('Growth Roadmap', '成长路线图')}
-            </button>
-          </div>
-        </div>
-        <div className="flex gap-2 flex-wrap">
-          <input
-            hidden
-            ref={picker}
-            type="file"
-            multiple
-            {...{ webkitdirectory: '', directory: '' }}
-            onChange={(e) => {
-              setFiles(Array.from(e.target.files || []))
-              e.target.value = ''
-            }}
-          />
-          <button className="outlineBtn" disabled={!profile} onClick={() => picker.current?.click()}>
-            导入文件夹
-          </button>
-          <button
-            className="outlineBtn"
-            disabled={!profile}
-            onClick={async () => {
-              try {
-                const { exportMaterials } = await import('../utils/materialsExport')
-                exportMaterials(profile!, items, groups)
-              } catch (err) {
-                failure(err)
-              }
-            }}
-          >
-            导出 Excel (.xlsx)
-          </button>
-          <button className="outlineBtn flex gap-2 items-center" onClick={add}>
+      <div className="title vault-heading justify-between flex-wrap">
+        <h1 className="flex items-center gap-2"><IdCard />{t('Personal Vault', '个人档案')}</h1>
+        {selected !== ROADMAP && <Chip size="sm" variant="soft">{t(`${items.length} items`, `${items.length} 份材料`)}</Chip>}
+        <SegmentedControl
+          ariaLabel={t('Vault view', '档案视图')}
+          value={selected === ROADMAP ? 'growth' : 'archive'}
+          options={[
+            { value: 'archive', label: t('Archive', '档案与证书') },
+            { value: 'growth', label: t('Achievements', '成长成就') },
+          ]}
+          onChange={(view) => {
+            if (view === 'archive' && location.hash === '#vault') select(ALL)
+            else location.hash = view === 'growth' ? '#vault/growth' : '#vault'
+          }}
+        />
+        <div className="flex gap-2 flex-wrap vault-actions">
+          {selected !== ROADMAP && (
+            <>
+              <FieldInput
+                hidden
+                ref={picker}
+                type="file"
+                multiple
+                {...{ webkitdirectory: '', directory: '' }}
+                onChange={(e) => {
+                  setFiles(Array.from(e.target.files || []))
+                  e.target.value = ''
+                }}
+              />
+              <Button size="sm" variant="secondary" isDisabled={!profile} onPress={() => picker.current?.click()}>
+                <FolderInput size={15} />{t('Import folder', '导入文件夹')}
+              </Button>
+              <Button size="sm"
+                variant="secondary"
+                isDisabled={!profile}
+                onPress={async () => {
+                  try {
+                    const { exportMaterials } = await import('../utils/materialsExport')
+                    exportMaterials(profile!, items, groups)
+                  } catch (err) {
+                    failure(err)
+                  }
+                }}
+              >
+                <FileSpreadsheet size={15} />{t('Export Excel', '导出 Excel')}
+              </Button>
+            </>
+          )}
+          <Button size="sm" className="knowledge-primary" isDisabled={!profile} onPress={add}>
             <Upload />
             {t('Upload Item', '上传材料')}
-          </button>
+          </Button>
         </div>
       </div>
       {!!files.length && <FolderPreview files={files} groups={groups} close={() => setFiles([])} done={load} />}
+      {!profile &&
+        (loadFailed ? (
+          <EmptyState
+            title={t('Could not load your vault', '个人档案加载失败')}
+            action={
+              <Action className="outlineBtn" onClick={retry}>
+                {t('Retry', '重试')}
+              </Action>
+            }
+          />
+        ) : (
+          <p role="status">{t('Loading vault…', '正在加载个人档案…')}</p>
+        ))}
       {profile && (
-        <div className={selected === ROADMAP ? 'vault roadmap-view' : 'vault'}>
-          <section className="tree">
-            <div>
-              <div aria-current={selected === ROADMAP ? 'true' : undefined}>
-                <button onClick={() => select(ROADMAP)}>
-                  <GitCommitHorizontal />
-                  {t('Growth Roadmap', '成长路线图')}
-                </button>
-              </div>
-            </div>
-            {groups
-              .filter((g) => !g.parentId)
-              .map((g) => (
-                <div key={g.id}>
-                  {branch(g)}
-                  {expanded && g.id === HONORS && groups.filter((x) => x.parentId === HONORS).map(branch)}
-                </div>
-              ))}
-            <button onClick={() => open('group')}>
-              <Plus />
-              {t('New Sub-Group', '新建小类分组')}
-            </button>
-          </section>
-
-          <div className="materials">
-            {selected === ROADMAP ? (
-              <GrowthRoadmap
-                onProfile={() => select(PROFILE)}
-                profile={profile}
-                items={items}
-                papers={papers}
-                projects={projects}
-                onSelectCert={(c) => edit(c)}
-              />
-            ) : selected === PROFILE ? (
-              <ProfileEditor profile={profile} save={save} />
-            ) : (
-              <>
-                {selected !== WALLET && (
-                  <>
-                    <h2>
-                      {selected <= HONORS
-                        ? t('Certificate & Honor Wall', '证书荣誉墙')
-                        : activeGroup
-                          ? lang === 'zh'
-                            ? activeGroup.name
-                            : groupLabel(activeGroup)
-                          : t('Certificates', '证书')}
-                      <button onClick={add}>
-                        <Plus />
-                        {t('Add Certificate', '添加证书')}
-                      </button>
-                    </h2>
-                    <div className="wall">
-                      {certs.map((c) => (
-                        <Certificate key={c.id} item={c} open={() => edit(c)} />
-                      ))}
-                      {!certs.length && <small>No certificates in this group yet.</small>}
+        <>
+          {selected === ROADMAP ? (
+            <GrowthRoadmap
+              onProfile={() => (location.hash = '#vault/profile')}
+              profile={profile}
+              items={items}
+              papers={papers}
+              projects={projects}
+              onSelectCert={(c) => edit(c)}
+            />
+          ) : (
+            <div className="vault">
+              <section className="tree">
+                {groups
+                  .filter((g) => !g.parentId)
+                  .map((g) => (
+                    <div key={g.id}>
+                      {branch(g)}
+                      {expanded && g.id === HONORS && groups.filter((x) => x.parentId === HONORS).map(branch)}
                     </div>
+                  ))}
+                <Action onClick={() => open('group')}>
+                  <Plus />
+                  {t('New Sub-Group', '新建小类分组')}
+                </Action>
+              </section>
+
+              <div className="materials">
+                {selected === PROFILE ? (
+                  <ProfileEditor profile={profile} save={save} />
+                ) : (
+                  <>
+                    {selected !== WALLET && (
+                      <>
+                        <h2>
+                          {selected <= HONORS
+                            ? t('Certificate & Honor Wall', '证书荣誉墙')
+                            : activeGroup
+                              ? lang === 'zh'
+                                ? activeGroup.name
+                                : groupLabel(activeGroup)
+                              : t('Certificates', '证书')}
+                          <Action onClick={add}>
+                            <Plus />
+                            {t('Add Certificate', '添加证书')}
+                          </Action>
+                        </h2>
+                        <div className="wall">
+                          {certs.map((c) => (
+                            <Certificate key={c.id} item={c} open={() => edit(c)} />
+                          ))}
+                          {!certs.length && (
+                            <EmptyState
+                              icon={FolderClosed}
+                              title={t('No certificates in this group yet', '这个分组还没有证书')}
+                            />
+                          )}
+                        </div>
+                      </>
+                    )}
+                    {(selected === ALL || selected === WALLET) && (
+                      <Wallet
+                        cards={items.filter((c) => c.type === 'id_card')}
+                        name={profile.name}
+                        edit={edit}
+                        watermark={() =>
+                          items.length ? open('water') : alert('Please add an ID or certificate first.')
+                        }
+                      />
+                    )}
+                    {selected === ALL && (
+                      <div className="mt-6">
+                        <GrowthRoadmap
+                          embedded
+                          onProfile={() => select(PROFILE)}
+                          profile={profile}
+                          items={items}
+                          papers={papers}
+                          projects={projects}
+                          onSelectCert={(c) => edit(c)}
+                        />
+                      </div>
+                    )}
                   </>
                 )}
-                {(selected === ALL || selected === WALLET) && (
-                  <Wallet
-                    cards={items.filter((c) => c.type === 'id_card')}
-                    name={profile.name}
-                    edit={edit}
-                    watermark={() => (items.length ? open('water') : alert('Please add an ID or certificate first.'))}
-                  />
-                )}
-                {selected === ALL && (
-                  <div className="mt-6">
-                    <GrowthRoadmap
-                      embedded
-                      onProfile={() => select(PROFILE)}
-                      profile={profile}
-                      items={items}
-                      papers={papers}
-                      projects={projects}
-                      onSelectCert={(c) => edit(c)}
-                    />
-                  </div>
-                )}
-              </>
-            )}
-          </div>
+              </div>
 
-          <section className="mapping !p-0 flex flex-col">
-            <Suspense fallback={<div className="p-5 text-sm text-[var(--muted)]">Loading AI Auto-Fill…</div>}>
-              <Autofill profile={profile} items={items} save={save} />
-            </Suspense>
-          </section>
-
+              <section className="mapping !p-0 flex flex-col">
+                <Suspense fallback={<div className="p-5 text-sm text-[var(--muted)]">Loading AI Auto-Fill…</div>}>
+                  <Autofill profile={profile} items={items} save={save} />
+                </Suspense>
+              </section>
+            </div>
+          )}
           {dialog === 'water' && (
             <Suspense>
               <Watermark items={items} name={profile.name} close={close} />
             </Suspense>
           )}
-          {draft && <MaterialEditor item={draft} groups={groups} close={() => edit(undefined)} done={load} />}
+          {draft && (
+            <MaterialEditor
+              item={draft}
+              groups={groups}
+              close={() => {
+                edit(undefined)
+                if (linkedItem) location.replace('#vault')
+              }}
+              done={load}
+            />
+          )}
           {dialog === 'group' && (
             <Modal title="New Certificate Sub-Group" close={close}>
               <form
@@ -298,17 +346,17 @@ export default function VaultPage() {
               >
                 <label>
                   Group Name
-                  <input name="name" autoFocus required maxLength={30} placeholder="e.g. Scholarships, Patents" />
+                  <FieldInput name="name" autoFocus required maxLength={30} placeholder="e.g. Scholarships, Patents" />
                 </label>
-                <select name="parentId" defaultValue="3">
+                <Picker aria-label="上级目录" name="parentId" defaultValue="3">
                   <option value="3">Certificates &amp; Honors (Sub-group)</option>
                   <option value="">Top-Level Group</option>
-                </select>
-                <button className="primary">Create Group</button>
+                </Picker>
+                <Action className="primary">Create Group</Action>
               </form>
             </Modal>
           )}
-        </div>
+        </>
       )}
     </>
   )

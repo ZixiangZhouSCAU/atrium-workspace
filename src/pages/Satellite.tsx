@@ -1,3 +1,4 @@
+import { Action } from '../design-system/actions'
 import {useEffect,useRef,useState} from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -48,6 +49,6 @@ export default function Satellite({groups,active,select,fallback}:{
   },[groups,active,select])
   return <>
     <div ref={root} style={{height:'100%',isolation:'isolate',background:'#253e57'}} aria-label="卫星影像地图"/>
-    <button className="map-reset" onClick={()=>failed?fallback():mapRef.current?.setView([34,106],4)}>{failed?'卫星影像加载失败 · 使用本地热力图':'回到全国'}</button>
+    <Action className="map-reset" onClick={()=>failed?fallback():mapRef.current?.setView([34,106],4)}>{failed?'卫星影像加载失败 · 使用本地热力图':'回到全国'}</Action>
   </>
 }

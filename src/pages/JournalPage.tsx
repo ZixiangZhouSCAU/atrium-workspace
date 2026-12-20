@@ -1,3 +1,6 @@
+import { Picker } from '../design-system/fields'
+import { Action, FieldInput } from '../design-system/actions'
+import { Button, Chip } from '@heroui/react'
 import type { LinkCommand, LinkTarget } from '../components/WikiInput'
 import { projectNodes } from '../utils/mindmap'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -7,6 +10,7 @@ import { useI18n } from '../i18n'
 import EChart from '../components/EChart'
 import LiveOutlineEditor from '../components/LiveOutlineEditor'
 import './projects.css'
+import { askFromRecord } from './knowledgeActions'
 
 const CAT_COLORS: Record<string, string> = {
   'Daily Note': '#2563EB',
@@ -58,11 +62,14 @@ export default function JournalPage({ refresh }: { refresh?: () => void }) {
   function pickEntry(j: Data) {
     setFolderName('')
     setActiveId(j.id)
-    setTitle(j.title || '')
-    setContent(pending.current.get(j.id)?.data.content ?? j.content ?? '')
-    setMood(MOODS.includes(j.mood) ? j.mood : 'Focused')
-    setTagsText(Array.isArray(j.tags) ? j.tags.join(', ') : '')
-    setSaveTip('Synced')
+    const draft = pending.current.get(j.id)?.data
+    const tags = draft?.tags ?? j.tags
+    const selectedMood = draft?.mood ?? j.mood
+    setTitle(draft?.title ?? j.title ?? '')
+    setContent(draft?.content ?? j.content ?? '')
+    setMood(MOODS.includes(selectedMood) ? selectedMood : 'Focused')
+    setTagsText(Array.isArray(tags) ? tags.join(', ') : '')
+    setSaveTip(draft ? 'Saving…' : 'Synced')
   }
 
   useEffect(() => {
@@ -105,8 +112,8 @@ export default function JournalPage({ refresh }: { refresh?: () => void }) {
     const created = await api<Data>('journal_entries', 'POST', {
       folder: folder === '*' ? '' : folder,
       date: today,
-      title: existingToday ? 'Field Notes Addendum' : 'Daily Reflection',
-      content: `# ${today} Notes\n- Core progress and reflections\n- Linked projects: `,
+      title: existingToday ? t('Field Notes Addendum', '补充小记') : t('Daily Reflection', '每日复盘'),
+      content: t(`# ${today} Notes\n- Core progress and reflections\n- Linked projects: `, `# ${today} 小记\n- 今日进展与思考\n- 关联项目 `),
       tags: ['Reflection'],
       mood: 'Calm',
     })
@@ -174,7 +181,7 @@ export default function JournalPage({ refresh }: { refresh?: () => void }) {
     }
     for (const pa of papers) {
       if (keys.some((k) => (pa.thesisNote || '').includes(`[[${k}]]`))) {
-        list.push({ source: pa.title, excerpt: pa.thesisNote, href: '#papers', kind: 'Paper Note' })
+        list.push({ source: pa.title, excerpt: pa.thesisNote, href: '#papers/' + pa.id, kind: 'Paper Note' })
       }
     }
     for (const j of entries) {
@@ -189,6 +196,34 @@ export default function JournalPage({ refresh }: { refresh?: () => void }) {
     }
     return list
   }, [current, projects, papers, entries])
+
+  useEffect(() => {
+    function followLink() {
+      const id = Number(location.hash.match(/^#journal\/(\d+)/)?.[1])
+      const note = entries.find((item) => item.id === id)
+      if (note) {
+        pickEntry(note)
+        setView('write')
+      }
+    }
+    window.addEventListener('hashchange', followLink)
+    return () => window.removeEventListener('hashchange', followLink)
+  }, [entries])
+
+  const related = useMemo(() => {
+    const labels = new Set(tagsText.split(/[、,，\s]+/).map(tag => tag.trim().toLowerCase()).filter(tag => tag && tag !== 'reflection'))
+    if (!labels.size) return []
+    return [
+      ...entries.filter(item => item.id !== activeId).map(item => ({ item, href: '#journal/' + item.id })),
+      ...papers.map(item => ({ item, href: '#papers/' + item.id })),
+    ].map(({item, href}) => ({
+      href,
+      name: item.title || item.date,
+      shared: Array.isArray(item.tags) ? item.tags.filter((tag: string) => labels.has(String(tag).toLowerCase())) : [],
+    })).filter(item => item.shared.length)
+       .sort((a, b) => b.shared.length - a.shared.length)
+       .slice(0, 3)
+  }, [activeId, entries, papers, tagsText])
 
   const folders = Array.from(new Set<string>(entries.map((e) => e.folder).filter(Boolean)))
   const inFolder = (name: string) => entries.filter((e) => name === '*' || (e.folder || '') === name)
@@ -256,39 +291,56 @@ export default function JournalPage({ refresh }: { refresh?: () => void }) {
     }
   }, [graphData])
 
+  function visitRecord(href: string) {
+    if (href !== location.hash) {
+      location.hash = href
+      return
+    }
+    const note = entries.find(item => '#journal/' + item.id === href)
+    if (note) pickEntry(note)
+  }
+
   function jumpWiki(label: string) {
     const hit =
       linkTargets.find((x) => x.qualified === label) ||
       linkTargets.find((x) => x.label.toLowerCase() === label.toLowerCase())
-    if (hit) location.hash = hit.href
+    if (hit) visitRecord(hit.href)
   }
 
   return (
-    <div className="flex flex-col gap-4 h-full">
+    <div className="journal-page flex flex-col gap-4 h-full">
       <div className="title !mb-0 flex-wrap">
         <h1 className="inline-flex items-center gap-2">
           <Feather className="!w-6 !h-6 text-[var(--accent)]" />
           {t('Daily Journal', '每日小记')}
         </h1>
         <div className="seg-tabs">
-          <button aria-pressed={view === 'write'} onClick={() => setView('write')}>
+          <Action aria-pressed={view === 'write'} onClick={() => setView('write')}>
             {t('Notes & Backlinks', '小记与双链')}
-          </button>
-          <button aria-pressed={view === 'graph'} onClick={() => setView('graph')}>
+          </Action>
+          <Action aria-pressed={view === 'graph'} onClick={() => setView('graph')}>
             <Network className="!w-3.5 !h-3.5 inline mr-1" />
-            {t(`Knowledge Graph (${graphData.nodes.length})`, `知识谱图 (${graphData.nodes.length})`)}
-          </button>
+            {t(`Knowledge Graph (${graphData.nodes.length})`, `知识图谱 (${graphData.nodes.length})`)}
+          </Action>
         </div>
-        <small className="ml-auto">{saveTip}</small>
-        <button className="primary inline-flex items-center gap-1.5 text-sm" onClick={createTodayOrNew}>
+        <Chip className="ml-auto" size="sm" variant="soft">{t(saveTip, ({ 'Synced': '已同步', 'Saving…': '保存中…', 'Auto-saved': '已自动保存', 'Save failed': '保存失败' } as Record<string, string>)[saveTip])}</Chip>
+        {current && view === 'write' && (
+          <Button size="sm" variant="secondary" isDisabled={!content.trim()} onPress={() => askFromRecord(
+            t('Summarize this entry. Separate facts, questions and next steps.', '整理这篇小记，区分事实、疑问和下一步。涉及实验时分列观察和推测。'),
+            [current.date, title, content].join('\n'),
+          )}>
+            <Sparkles size={15} /> {t('Review entry', 'AI 复盘本篇')}
+          </Button>
+        )}
+        <Button size="sm" className="knowledge-primary" onPress={createTodayOrNew}>
           <Plus className="!w-4 !h-4" /> {t('New Entry', '新建小记')}
-        </button>
+        </Button>
       </div>
 
       {view === 'graph' ? (
-        <section className="flex-1 min-h-[560px] relative !p-0 overflow-hidden bg-[#f8fafd]/80">
-          <div className="px-5 py-3 border-b border-[var(--line)] bg-white/80 backdrop-blur flex items-center justify-between flex-wrap gap-3">
-            <div className="flex items-center gap-4 text-xs">
+        <section className="flex-1 min-h-[560px] relative !p-0 overflow-hidden bg-[var(--paper)]">
+          <div className="px-5 py-3 border-b border-[var(--line)] bg-[var(--paper)] backdrop-blur flex items-center justify-between flex-wrap gap-3">
+            <div className="flex flex-wrap items-center gap-4 text-xs">
               {Object.entries(CAT_COLORS).map(([k, color]) => (
                 <span key={k} className="inline-flex items-center gap-1.5 text-[var(--muted)] font-medium">
                   <span className="w-2.5 h-2.5 rounded-full" style={{ background: color }} />
@@ -312,18 +364,18 @@ export default function JournalPage({ refresh }: { refresh?: () => void }) {
                 } else if ((n.id.startsWith('project-') || n.id.startsWith('pnode-')) && n.refId) {
                   location.hash = '#projects/' + n.refId
                 } else if (n.id.startsWith('paper-')) {
-                  location.hash = '#papers'
+                  location.hash = n.refId ? '#papers/' + n.refId : '#papers'
                 }
               }}
             />
           </div>
         </section>
       ) : (
-        <div className="grid grid-cols-[248px_minmax(0,1.55fr)_300px] gap-4 min-h-[560px] h-[calc(100dvh-188px)]">
+        <div className="journal-layout grid grid-cols-[248px_minmax(0,1.55fr)_300px] gap-4 min-h-[560px] h-[calc(100dvh-188px)]">
           {/* Left Timeline List */}
           <section className="!p-0 overflow-hidden flex flex-col">
             <div className="p-3 border-b border-[var(--line)]">
-              <select
+              <Picker
                 aria-label="小记文件夹"
                 className="w-full mb-2"
                 value={folder}
@@ -340,21 +392,21 @@ export default function JournalPage({ refresh }: { refresh?: () => void }) {
                     {f === '*' ? '全部小记' : f || '未分类'} · {inFolder(f).length}
                   </option>
                 ))}
-              </select>
-              <input
+              </Picker>
+              <FieldInput
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t('Search date, title, or tag…', '检索日期、标题或标签…')}
-                className="w-full px-3 py-1.5 text-sm border border-[var(--line)] rounded-lg bg-[var(--canvas)] focus:bg-white focus:border-[var(--accent)] outline-none"
+                className="w-full px-3 py-1.5 text-sm border border-[var(--line)] rounded-lg bg-[var(--canvas)] focus:bg-[var(--paper)] focus:border-[var(--accent)] outline-none"
               />
             </div>
             <div className="flex-1 overflow-auto p-2 space-y-1">
               {filteredEntries.map((j) => (
-                <button
+                <Action
                   key={j.id}
                   onClick={() => pickEntry(j)}
-                  className={`w-full text-left p-2.5 rounded-xl border transition-all ${j.id === activeId ? 'bg-[var(--accent-soft)] border-[#BFDBFE]' : 'border-transparent hover:bg-white/70'}`}
+                  className={`w-full text-left p-2.5 rounded-xl border transition-all ${j.id === activeId ? 'bg-[var(--accent-soft)] border-[var(--atrium-accent-border)]' : 'border-transparent hover:bg-[var(--surface)]'}`}
                 >
                   <div className="flex items-center justify-between text-xs text-[var(--muted)] tabular-nums">
                     <span className="inline-flex items-center gap-1">
@@ -367,7 +419,7 @@ export default function JournalPage({ refresh }: { refresh?: () => void }) {
                     {j.title || 'Untitled Note'}
                   </div>
                   <small className="line-clamp-1">{j.content?.replace(/[#*\-[\]]/g, '')}</small>
-                </button>
+                </Action>
               ))}
             </div>
           </section>
@@ -376,9 +428,9 @@ export default function JournalPage({ refresh }: { refresh?: () => void }) {
           <section className="!p-0 overflow-hidden flex flex-col">
             {current ? (
               <>
-                <div className="px-6 py-4 border-b border-[var(--line)] bg-[#fcfdff]/70 flex flex-col gap-2">
+                <div className="px-6 py-4 border-b border-[var(--line)] bg-[var(--paper)] flex flex-col gap-2">
                   <div className="flex items-center gap-2">
-                    <input
+                    <FieldInput
                       value={title}
                       placeholder={t('Entry title…', '输入今日小记标题…')}
                       className="flex-1 font-serif-formal text-xl font-bold bg-transparent outline-none text-[var(--ink)]"
@@ -387,9 +439,9 @@ export default function JournalPage({ refresh }: { refresh?: () => void }) {
                         scheduleSave({ title: e.target.value })
                       }}
                     />
-                    <select
+                    <Picker aria-label="心情"
                       value={mood}
-                      className="text-xs border border-[var(--line)] rounded-lg px-2 py-1 bg-white text-[var(--muted)]"
+                      className="text-xs border border-[var(--line)] rounded-lg px-2 py-1 bg-[var(--paper)] text-[var(--muted)]"
                       onChange={(e) => {
                         setMood(e.target.value)
                         scheduleSave({ mood: e.target.value })
@@ -400,23 +452,23 @@ export default function JournalPage({ refresh }: { refresh?: () => void }) {
                           {t(m, ['专注', '平稳', '平静', '有灵感', '沉思', '疲惫'][MOODS.indexOf(m)])}
                         </option>
                       ))}
-                    </select>
+                    </Picker>
                     {entries.length > 1 && (
-                      <button
-                        title="Delete entry"
+                      <Action
+                        title={t('Delete entry', '删除小记')}
                         className="p-1.5 text-[var(--muted)]"
                         onClick={async () => {
-                          if (!confirm('Delete this journal entry?')) return
+                          if (!confirm(t('Delete this journal entry?', '确定删除这篇小记？'))) return
                           await api('journal_entries/' + current.id, 'DELETE')
                           await load()
                         }}
                       >
                         <Trash2 className="!w-4 !h-4" />
-                      </button>
+                      </Action>
                     )}
                   </div>
                   <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
-                    <input
+                    <FieldInput
                       list="note-folders"
                       className="w-28"
                       value={folderName}
@@ -428,7 +480,7 @@ export default function JournalPage({ refresh }: { refresh?: () => void }) {
                         <option key={f} value={f} />
                       ))}
                     </datalist>
-                    <button
+                    <Action
                       type="button"
                       onClick={async () => {
                         const name = folderName.trim()
@@ -444,10 +496,10 @@ export default function JournalPage({ refresh }: { refresh?: () => void }) {
                       }}
                     >
                       {folderName.trim() ? '移入' : '移至未分类'}
-                    </button>
+                    </Action>
                     <span className="tabular-nums">{current.date}</span>
                     <span>·</span>
-                    <input
+                    <FieldInput
                       value={tagsText}
                       placeholder={t(
                         'Tags (comma-separated, e.g. Research, Review, Life)',
@@ -480,14 +532,14 @@ export default function JournalPage({ refresh }: { refresh?: () => void }) {
                         ['```', t('Code block', '代码块'), <CodeXml />],
                         ['[[', t('Wiki link', '双链'), <Link2 />],
                       ] as const).map(([token, title, icon]) => (
-                        <button key={token} type="button" title={title} aria-label={title}
+                        <Action key={token} type="button" title={title} aria-label={title}
                           onClick={() => token === '[[' ? linkCommand.current?.open() : format(token)}>
                           {icon}
-                        </button>
+                        </Action>
                       ))}
-                      <button type="button" onClick={toggle}>
+                      <Action type="button" onClick={toggle}>
                         {source ? t('Live preview', '即时渲染') : t('Markdown source', 'Markdown 源码')}
-                      </button>
+                      </Action>
                     </div>
                   )}
                   targets={linkTargets}
@@ -512,6 +564,17 @@ export default function JournalPage({ refresh }: { refresh?: () => void }) {
               {t('Backlink Network', '双向链接网络')}
             </div>
             <div className="flex-1 overflow-auto p-4 space-y-5">
+              {related.length > 0 && (
+                <div className="knowledge-related">
+                  <small>{t('Related by tag', '相同标签的记录')}</small>
+                  {related.map(({href, name, shared}) => (
+                    <a key={href} href={href} onClick={() => { if (href === location.hash) visitRecord(href) }}>
+                      <span className="line-clamp-2">{name}</span>
+                      <small>{shared.map((tag: string) => '#' + tag).join('  ')}</small>
+                    </a>
+                  ))}
+                </div>
+              )}
               <div>
                 <small className="font-semibold text-[var(--accent-hover)] block mb-2">
                   {t(`Backlinks · Mentioned By (${backlinks.length})`, `反向链接 · 谁提到了这篇 (${backlinks.length})`)}
@@ -529,7 +592,8 @@ export default function JournalPage({ refresh }: { refresh?: () => void }) {
                     <a
                       key={i}
                       href={b.href}
-                      className="block p-2.5 rounded-xl border border-[var(--line)] hover:border-[#93C5FD] bg-[#fbfcfe]/80"
+                      onClick={() => { if (b.href === location.hash) visitRecord(b.href) }}
+                      className="block p-2.5 rounded-xl border border-[var(--line)] hover:border-[#93C5FD] bg-[var(--paper)]"
                     >
                       <div className="text-xs text-[var(--accent)] font-medium">{b.kind}</div>
                       <div className="text-sm font-semibold text-[var(--ink)]">{b.source}</div>
@@ -553,9 +617,9 @@ export default function JournalPage({ refresh }: { refresh?: () => void }) {
                 )}
                 <div className="flex flex-wrap gap-1.5">
                   {outgoing.map((lbl) => (
-                    <button key={lbl} className="wiki-pill" onClick={() => jumpWiki(lbl)}>
+                    <Action key={lbl} className="wiki-pill" onClick={() => jumpWiki(lbl)}>
                       {lbl.replace(/^["“”]+|["“”]+$/g, '')}
-                    </button>
+                    </Action>
                   ))}
                 </div>
               </div>

@@ -1,3 +1,7 @@
+import { Picker } from '../design-system/fields'
+import { Action, FieldInput, FieldArea } from '../design-system/actions'
+import { Button, Chip } from '@heroui/react'
+import { ScanText, Plus, LayoutList, Table2, Sparkles } from 'lucide-react'
 import { useState, useRef, useEffect } from 'react'
 import { Star, Library, FileText } from 'lucide-react'
 import { api, failure, uploadFile, type Data } from '../api'
@@ -8,6 +12,7 @@ import PaperReader from './PaperReader'
 import PdfCover from './PdfCover'
 import { extractPdfMetadata } from '../utils/pdfExtract'
 import './workbench.css'
+import './knowledge.css'
 function cite(p: Data, style: 'gbt' | 'ieee' | 'apa' | 'bibtex') {
   const a = p.authors || 'Unknown Author',
     y = p.year || '',
@@ -133,9 +138,9 @@ export default function PapersPage({ refresh }: { refresh?: () => void }) {
   }
   function facet(key: string, label: string) {
     return (
-      <button key={key} aria-pressed={scope === key} onClick={() => filter(key)}>
+      <Action key={key} aria-pressed={scope === key} onClick={() => filter(key)}>
         {label} <small>{papers.filter((x) => match(x, key)).length}</small>
-      </button>
+      </Action>
     )
   }
   const dialog = modal && (
@@ -143,9 +148,9 @@ export default function PapersPage({ refresh }: { refresh?: () => void }) {
       {modal === '引用格式' && p ? (
         (['gbt', 'ieee', 'apa', 'bibtex'] as const).map((k, i) => (
           <div className="study-card" key={k}>
-            <button onClick={() => navigator.clipboard.writeText(cite(p, k)).catch(failure)}>
+            <Action onClick={() => navigator.clipboard.writeText(cite(p, k)).catch(failure)}>
               复制 {['GB/T', 'IEEE', 'APA', 'BibTeX'][i]}
-            </button>
+            </Action>
             <p>{cite(p, k)}</p>
           </div>
         ))
@@ -185,7 +190,7 @@ export default function PapersPage({ refresh }: { refresh?: () => void }) {
           }).map(([k, v]) => (
             <label key={k}>
               {v}
-              <input
+              <FieldInput
                 name={k}
                 type={k === 'year' ? 'number' : 'text'}
                 required={k === 'title'}
@@ -195,18 +200,18 @@ export default function PapersPage({ refresh }: { refresh?: () => void }) {
           ))}
           <label>
             专题合集
-            <select name="collectionId" defaultValue={p?.collectionId || ''}>
+            <Picker aria-label="论文集" name="collectionId" defaultValue={p?.collectionId || ''}>
               <option value="">未分类</option>
               {groups.map((g) => (
                 <option value={g.id} key={g.id}>
                   {g.name}
                 </option>
               ))}
-            </select>
+            </Picker>
           </label>
-          <button disabled={!!busy}>保存</button>
+          <Action disabled={!!busy}>保存</Action>
           {p && (
-            <button
+            <Action
               type="button"
               onClick={() => {
                 if (confirm('删除本篇论文及其笔记和高亮？'))
@@ -222,7 +227,7 @@ export default function PapersPage({ refresh }: { refresh?: () => void }) {
               }}
             >
               删除论文
-            </button>
+            </Action>
           )}
         </form>
       )}
@@ -232,11 +237,11 @@ export default function PapersPage({ refresh }: { refresh?: () => void }) {
     return (
       <div className="study">
         <div className="study-bar">
-          <button onClick={() => (location.hash = 'papers')}>← 返回文献库</button>
+          <Action onClick={() => (location.hash = 'papers')}>← 返回文献库</Action>
           <strong className="study-fill truncate" title={p.title}>
             {p.title}
           </strong>
-          <select
+          <Picker aria-label="阅读状态"
             value={p.status}
             onChange={(e) => {
               const status = e.target.value
@@ -250,14 +255,14 @@ export default function PapersPage({ refresh }: { refresh?: () => void }) {
                 {v}
               </option>
             ))}
-          </select>
-          <button aria-label="星标" onClick={() => patch({ starred: p.starred ? 0 : 1 }).catch(failure)}>
+          </Picker>
+          <Action aria-label="星标" onClick={() => patch({ starred: p.starred ? 0 : 1 }).catch(failure)}>
             <Star size={17} fill={p.starred ? 'currentColor' : 'none'} />
-          </button>
+          </Action>
           {['引用格式', '元信息编辑'].map((v) => (
-            <button key={v} onClick={() => open(v)}>
+            <Action key={v} onClick={() => open(v)}>
               {v}
-            </button>
+            </Action>
           ))}
         </div>
         <Desk key={id} p={p} patch={patch} />
@@ -285,7 +290,7 @@ export default function PapersPage({ refresh }: { refresh?: () => void }) {
       {drag && <div className="study-drop">松开 PDF，自动提取并入库</div>}
       <h2 className="flex items-center gap-2">
         <Library size={21} />
-        科研文献总台
+        科研文献总台 <Chip size="sm" variant="soft">{papers.length} 篇</Chip>
       </h2>
       <form
         className="study-bar"
@@ -299,19 +304,19 @@ export default function PapersPage({ refresh }: { refresh?: () => void }) {
           })
         }}
       >
-        <input
+        <FieldInput
           required
           className="study-fill"
           value={input}
           onChange={(e) => type(e.target.value)}
           placeholder="粘贴 arXiv 链接 / ID 或 DOI（回车一键解析入库）"
         />
-        <button className="study-primary" disabled={!!busy}>
-          解析入库
-        </button>
+        <Button size="sm" type="submit" className="study-primary" isDisabled={!!busy}>
+          <ScanText size={15} />解析入库
+        </Button>
         <label>
           拖入或选择 PDF 自动解析入库
-          <input
+          <FieldInput
             hidden
             type="file"
             accept=".pdf"
@@ -321,16 +326,16 @@ export default function PapersPage({ refresh }: { refresh?: () => void }) {
             }}
           />
         </label>
-        <button type="button" onClick={() => open('手动录入')}>
-          手动录入
-        </button>
+        <Button size="sm" variant="ghost" type="button" onPress={() => open('手动录入')}>
+          <Plus size={15} />手动录入
+        </Button>
       </form>
       {busy ||
         (added && (
           <div className="study-bar">
             <span className="study-fill truncate">已入库 · {added.title}</span>
-            <button onClick={() => (location.hash = 'papers/' + added.id)}>进入研读 →</button>
-            <button onClick={() => success(undefined)}>关闭</button>
+            <Action onClick={() => (location.hash = 'papers/' + added.id)}>进入研读 →</Action>
+            <Action onClick={() => success(undefined)}>关闭</Action>
           </div>
         ))}
       <div className="study-library">
@@ -342,7 +347,7 @@ export default function PapersPage({ refresh }: { refresh?: () => void }) {
             <div className="flex" key={g.id}>
               {facet('g:' + g.id, g.name)}
               {!papers.some((x) => x.collectionId === g.id) && (
-                <button
+                <Action
                   title="删除空合集"
                   onClick={() =>
                     run('删除中…', async () => {
@@ -353,11 +358,11 @@ export default function PapersPage({ refresh }: { refresh?: () => void }) {
                   }
                 >
                   ×
-                </button>
+                </Action>
               )}
             </div>
           ))}
-          <button
+          <Action
             onClick={() => {
               const name = prompt('合集名称')?.trim()
               if (name)
@@ -367,7 +372,7 @@ export default function PapersPage({ refresh }: { refresh?: () => void }) {
             }}
           >
             ＋ 新建合集
-          </button>
+          </Action>
           <small>标签</small>
           {tags.map((tag, i) => (
             <div key={tag} style={{ borderLeft: '3px solid hsl(' + (208 + i * 67) + ' 65% 65%)' }}>
@@ -377,13 +382,13 @@ export default function PapersPage({ refresh }: { refresh?: () => void }) {
         </div>
         <div className="study-list">
           <div className="study-bar">
-            <button aria-pressed={!matrix} onClick={() => toggle(false)}>
-              文献列表 · {visible.length}
-            </button>
-            <button aria-pressed={matrix} onClick={() => toggle(true)}>
-              复现对比矩阵
-            </button>
-            <input
+            <Button size="sm" variant="ghost" aria-pressed={!matrix} onPress={() => toggle(false)}>
+              <LayoutList size={15} />文献列表 · {visible.length}
+            </Button>
+            <Button size="sm" variant="ghost" aria-pressed={matrix} onPress={() => toggle(true)}>
+              <Table2 size={15} />复现对比矩阵
+            </Button>
+            <FieldInput
               type="search"
               className="study-fill"
               placeholder="搜索标题、作者、标签…"
@@ -391,9 +396,9 @@ export default function PapersPage({ refresh }: { refresh?: () => void }) {
               onChange={(e) => query(e.target.value)}
             />
             {matrix && (
-              <button disabled={visible.length < 2 || !!busy} onClick={() => compare(visible.map((x) => x.id))}>
+              <Action disabled={visible.length < 2 || !!busy} onClick={() => compare(visible.map((x) => x.id))}>
                 AI 生成演进与创新洞察
-              </button>
+              </Action>
             )}
           </div>
           {!visible.length && <div className="study-card">暂无匹配文献，可调整筛选条件或导入论文。</div>}
@@ -409,12 +414,12 @@ export default function PapersPage({ refresh }: { refresh?: () => void }) {
               <div className="study-grid" key={x.id}>
                 <a href={'#papers/' + x.id}>{x.title}</a>
                 {[1, 2, 3, 4].map((i) => (
-                  <span key={i}>{summary(x, i)}</span>
+                  <span key={i} data-field={['', '核心方法', '数据集与指标', '复现要点', '局限与突破点'][i]}>{summary(x, i)}</span>
                 ))}
               </div>
             ) : (
               <div key={x.id} className="study-row">
-                <input
+                <FieldInput
                   type="checkbox"
                   aria-label={'选择 ' + x.title}
                   checked={ids.includes(x.id)}
@@ -430,7 +435,7 @@ export default function PapersPage({ refresh }: { refresh?: () => void }) {
                   <div className="truncate">{summary(x, 0)}</div>
                 </a>
                 <div>
-                  <b>{stages[x.status] || x.status}</b>
+                  <Chip size="sm" variant="soft" color={x.status === 'completed' ? 'success' : x.status === 'reading' ? 'accent' : 'default'}>{stages[x.status] || x.status}</Chip>
                   <small>
                     p.{x.currentPage} / {x.totalPages}
                   </small>
@@ -440,10 +445,10 @@ export default function PapersPage({ refresh }: { refresh?: () => void }) {
           )}
           {ids.length >= 2 && (
             <div className="study-bar study-compare">
-              <button className="study-primary" disabled={!!busy} onClick={() => compare(ids)}>
-                AI 横向对比 · {ids.length} 篇
-              </button>
-              <button onClick={() => choose([])}>清空</button>
+              <Action className="study-primary" disabled={!!busy} onClick={() => compare(ids)}>
+                <Sparkles className="inline" size={15}/> AI 横向对比 · {ids.length} 篇
+              </Action>
+              <Action onClick={() => choose([])}>清空</Action>
             </div>
           )}
         </div>
@@ -616,12 +621,12 @@ function Desk({ p, patch }: { p: Data; patch: (data: Data) => Promise<void> }) {
       <PaperReader p={p} jump={jump} action={action} attach={attach} cache={cache} />
       <div className="study-side">
         <div className="study-bar">
-          <button aria-pressed={!notes} onClick={() => notebook(false)}>
+          <Action aria-pressed={!notes} onClick={() => notebook(false)}>
             AI 导读与问答
-          </button>
-          <button aria-pressed={notes} onClick={() => notebook(true)}>
+          </Action>
+          <Action aria-pressed={notes} onClick={() => notebook(true)}>
             我的研读笔记
-          </button>
+          </Action>
         </div>
         {status && <small role="status">{status}</small>}
         {notes ? (
@@ -629,8 +634,8 @@ function Desk({ p, patch }: { p: Data; patch: (data: Data) => Promise<void> }) {
             <strong>高亮摘录 · {marks.length}</strong>
             {marks.map((m) => (
               <div key={m.id} className="study-card">
-                <button onClick={() => jump(m.page)}>p.{m.page}</button> <mark>{m.highlight}</mark> {m.comment}
-                <button
+                <Action onClick={() => jump(m.page)}>p.{m.page}</Action> <mark>{m.highlight}</mark> {m.comment}
+                <Action
                   onClick={() =>
                     api('paper_annotations/' + m.id, 'DELETE')
                       .then(() => setMarks((all) => all.filter((x) => x.id !== m.id)))
@@ -638,7 +643,7 @@ function Desk({ p, patch }: { p: Data; patch: (data: Data) => Promise<void> }) {
                   }
                 >
                   删除
-                </button>
+                </Action>
               </div>
             ))}
             <h3>研读笔记</h3>
@@ -657,17 +662,17 @@ function Desk({ p, patch }: { p: Data; patch: (data: Data) => Promise<void> }) {
         ) : (
           <>
             <div className="study-bar">
-              <button onClick={() => expand(!expanded)}>{expanded ? '收起' : '展开'}六维导读</button>
-              <button disabled={loading} onClick={analyze}>
+              <Action onClick={() => expand(!expanded)}>{expanded ? '收起' : '展开'}六维导读</Action>
+              <Action disabled={loading} onClick={analyze}>
                 {loading ? '拆解中…' : 'AI 深度拆解'}
-              </button>
+              </Action>
             </div>
             <div ref={log} className="study-log">
               {expanded &&
                 fields.map(([key, label], i) => (
                   <div className="study-card" key={key}>
                     <strong>{label}</strong>
-                    <button onClick={() => append(label, summary(p, i))}>存入笔记</button>
+                    <Action onClick={() => append(label, summary(p, i))}>存入笔记</Action>
                     <p>{summary(p, i)}</p>
                   </div>
                 ))}
@@ -678,7 +683,7 @@ function Desk({ p, patch }: { p: Data; patch: (data: Data) => Promise<void> }) {
                   </strong>
                   {m.text && <blockquote>{m.text}</blockquote>}
                   <p>{m.answer}</p>
-                  <button onClick={() => append('p.' + m.page + ' · ' + m.q, m.answer)}>一键存入研读笔记</button>
+                  <Action onClick={() => append('p.' + m.page + ' · ' + m.q, m.answer)}>一键存入研读笔记</Action>
                 </div>
               ))}
               {thinking && '正在结合上下文分析…'}
@@ -691,36 +696,36 @@ function Desk({ p, patch }: { p: Data; patch: (data: Data) => Promise<void> }) {
               }}
             >
               {quote && (
-                <button
+                <Action
                   className="truncate w-full"
                   title={quote.text}
                   onClick={() => select(undefined)}
                   type="button"
                 >
                   × 当前引用片段（p.{quote.page}）{quote.text}
-                </button>
+                </Action>
               )}
               {['拆解核心公式', '分析消融实验', '复现步骤清单', '找 3 个创新点'].map((q, i) => (
-                <button
+                <Action
                   disabled={thinking}
                   type="button"
                   key={q}
                   onClick={() => send(q, ['explain', 'chat', 'reproduce', 'innovate'][i])}
                 >
                   {q}
-                </button>
+                </Action>
               ))}
               <div className="flex gap-2">
-                <textarea
+                <FieldArea
                   ref={input}
                   className="study-fill"
                   value={question}
                   onChange={(e) => ask(e.target.value)}
                   placeholder="划词或直接提问…"
                 />
-                <button className="study-primary" disabled={thinking || !question.trim()}>
+                <Action className="study-primary" disabled={thinking || !question.trim()}>
                   发送
-                </button>
+                </Action>
               </div>
             </form>
           </>

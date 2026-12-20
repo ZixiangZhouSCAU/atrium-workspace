@@ -1,0 +1,11 @@
+.hub-import {font-size:13px; overflow-wrap:anywhere; line-height:1.6}
+.hub-import summary {cursor:pointer; color:var(--ink); font-weight:550; padding-block:6px}
+.hub-import small {display:block; color:var(--muted)}
+.hub-file-pickers {display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.sheet .hub-file-pickers label {position:relative;display:flex;align-items:center;gap:6px;overflow:hidden;padding:8px 10px;background:var(--surface);border-radius:10px;cursor:pointer}
+.sheet .hub-file-pickers label:focus-within {outline:2px solid var(--accent)}
+.sheet .hub-file-pickers input[type=file] {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.hub-import-list {max-height:26dvh;overflow:auto;overscroll-behavior:contain;margin-block:8px}
+.hub-import-list > div {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:10px;border-bottom:1px solid var(--line)}
+.hub-import-list input[type=checkbox] {margin-top:9px;width:16px;height:16px}
+.hub-import-list pre {white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.7;margin-block:6px}

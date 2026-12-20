@@ -1,4 +1,6 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { Overlay } from '../design-system/fields'
+import { Button } from '@heroui/react'
+import { type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { useI18n } from '../i18n'
 
@@ -14,29 +16,17 @@ export default function Modal({
   drawer?: boolean
 }) {
   const { t } = useI18n()
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    ref.current?.showModal()
-  }, [])
   return (
-    <dialog
-      ref={ref}
-      aria-label={title}
-      className={drawer ? 'drawer' : ''}
-      onCancel={close}
-      onClick={(e) => {
-        if (e.target === ref.current) close()
-      }}
-    >
+    <Overlay title={title} close={close} className={drawer ? 'drawer' : ''}>
       <div className="sheet">
         <h2>
           {title}
-          <button onClick={close} aria-label={t('Close', '关闭')}>
+          <Button isIconOnly size="sm" variant="ghost" onPress={close} aria-label={t('Close', '关闭')}>
             <X />
-          </button>
+          </Button>
         </h2>
         {children}
       </div>
-    </dialog>
+    </Overlay>
   )
 }

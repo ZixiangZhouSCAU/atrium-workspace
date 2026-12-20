@@ -1,0 +1,120 @@
+.atrium-dialog:has(.command-palette) {
+  width: min(610px, 94vw);
+  background: var(--paper);
+}
+.sheet:has(.command-palette) {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 16px 20px 12px;
+  gap: 8px;
+}
+.sheet:has(.command-palette) h2 button,
+.command-palette button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  gap: 8px;
+}
+.cp-field,
+.cp-actions,
+.cp-caption,
+.cp-list a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cp-field {
+  background: var(--canvas);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  padding-left: 14px;
+  border-radius: 12px;
+}
+.cp-field:focus-within {
+  border-color: var(--pine);
+  box-shadow: 0 0 0 3px var(--tint);
+  color: var(--pine);
+}
+.sheet .cp-field input:not([type='checkbox']):not([type='range']) {
+  height: 46px;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  outline: none;
+  background: none;
+  border: none;
+  color: var(--ink);
+  font-size: 16px;
+}
+.cp-actions {
+  justify-content: flex-start;
+  margin: 6px 0;
+}
+.cp-actions button {
+  padding: 0 12px;
+  color: var(--pine-dark);
+  background: var(--tint);
+}
+.cp-reply {
+  padding: 12px;
+  background: var(--canvas);
+  border-radius: 10px;
+  max-height: 24dvh;
+  overflow: auto;
+}
+.cp-caption {
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 8px 4px;
+}
+.cp-list {
+  max-height: clamp(132px, calc(85dvh - 236px), 414px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 4px;
+}
+.cp-list a {
+  min-height: 46px;
+  padding: 9px 12px;
+  border-radius: 9px;
+}
+.cp-list a span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.cp-list a svg {
+  color: var(--muted);
+}
+.cp-list a[aria-selected='true'],
+.cp-list a[aria-selected='true'] svg {
+  background: var(--tint);
+  color: var(--pine-dark);
+}
+@media (max-width: 560px) {
+  .sheet:has(.command-palette) {
+    padding: 8px 12px max(12px, env(safe-area-inset-bottom));
+  }
+  .cp-caption small {
+    display: none;
+  }
+  .cp-actions button {
+    flex: 1;
+    padding: 0 4px;
+  }
+  .atrium-dialog:has(.command-palette) {
+    margin: max(12px, env(safe-area-inset-top)) auto auto;
+  }
+  .cp-list {
+    max-height: min(46dvh, 414px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atrium-dialog:has(.command-palette) {
+    animation: none;
+  }
+  .command-palette :is(a, button) {
+    transition: none;
+  }
+}

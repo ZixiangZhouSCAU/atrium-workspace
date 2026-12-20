@@ -1,55 +1,32 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Plus, Trash2, RefreshCw, MapPin, Droplets, Wind, Image, Sparkles, Clock, CalendarRange } from 'lucide-react'
-import { api, failure, money, type Dashboard, type Data } from '../api'
+import { Picker } from '../design-system/fields'
+import { Action, FieldInput } from '../design-system/actions'
+import { Button } from '@heroui/react'
+import { useEffect, type CSSProperties, useMemo, useState } from 'react'
+import { Pencil, Trash2, Check, MapPin, Droplets, Wind, Image, Sparkles, CalendarRange } from 'lucide-react'
+import { api, failure, type Dashboard, type Data } from '../api'
 import { useI18n } from '../i18n'
-import { BackgroundPicker, FinanceOverview, DiaryBook, landscape } from './DashboardSections'
+import { BackgroundPicker, Card, Summary, landscape } from './DashboardSections'
 import Modal from '../components/Modal'
 
-const QUOTES = [
-  {
-    en: 'Slow, deliberate progress compounds into unmistakable mastery.',
-    zh: '行远自迩，登高自卑；每一寸克制的积累都会汇成复利。',
-    authorEn: 'Field Notes',
-    authorZh: '书斋札记',
-  },
-  {
-    en: 'What is past is prologue; keep your compass steady toward the horizon.',
-    zh: '凡是过往，皆为序章；稳住航向，奔赴下一程山海。',
-    authorEn: 'William Shakespeare',
-    authorZh: '莎士比亚',
-  },
-  {
-    en: 'Clarity comes from action, not from endless rehearsal in thought.',
-    zh: '清晰源于行动，而非无休止的空想与犹豫。',
-    authorEn: 'Marie Forleo',
-    authorZh: '玛丽·弗莱奥',
-  },
-  {
-    en: 'Seek truth from facts, and build things that endure.',
-    zh: '实事求是，做经得起时间检验的研究与作品。',
-    authorEn: 'Studio Maxim',
-    authorZh: '治学箴言',
-  },
-  {
-    en: 'Discipline is remembering what you want most over what you want right now.',
-    zh: '自律是牢记你最想要的未来，而非眼前的片刻安逸。',
-    authorEn: 'Abraham Lincoln',
-    authorZh: '亚伯拉罕·林肯',
-  },
-  {
-    en: 'Small daily improvements over time lead to extraordinary results.',
-    zh: '每日微小而持续的精进，终将造就非凡的结果。',
-    authorEn: 'Robin Sharma',
-    authorZh: '罗宾·夏玛',
-  },
-  {
-    en: 'Stay curious, stay rigorous, and let the craft speak for itself.',
-    zh: '保持好奇，保持严谨，让作品本身替你发声。',
-    authorEn: 'Academic Journal',
-    authorZh: '科研手记',
-  },
-]
-
+function Segments({ labels, index, select }: { labels: string[]; index: number; select: (i: number) => void }) {
+  return (
+    <div className="bn-seg" style={{ '--seg-count': labels.length, '--seg-idx': index } as CSSProperties}>
+      {labels.map((label, i) => (
+        <Action key={i} aria-pressed={index === i} onClick={() => select(i)}>
+          {label}
+        </Action>
+      ))}
+    </div>
+  )
+}
+const categories: Record<string, string> = {
+  Research: '科研',
+  Project: '项目',
+  Study: '学习',
+  Internship: '实习',
+  Career: '求职',
+  General: '常规',
+}
 function WeatherGlyph({ icon }: { icon: string }) {
   if (icon === 'sun') {
     return (
@@ -66,7 +43,13 @@ function WeatherGlyph({ icon }: { icon: string }) {
   if (icon === 'rain') {
     return (
       <svg className="weather-svg" viewBox="0 0 64 64" fill="none">
-        <path className="cloud-drift" d="M18 38h27a9 9 0 0 0 1-17.9A13 13 0 0 0 21 18a10 10 0 0 0-3 20Z" fill="#EFF6FF" stroke="currentColor" strokeWidth="2.2" />
+        <path
+          className="cloud-drift"
+          d="M18 38h27a9 9 0 0 0 1-17.9A13 13 0 0 0 21 18a10 10 0 0 0-3 20Z"
+          fill="#EFF6FF"
+          stroke="currentColor"
+          strokeWidth="2.2"
+        />
         <g stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
           <line x1="23" y1="45" x2="20" y2="53" />
           <line x1="33" y1="45" x2="30" y2="55" />
@@ -78,7 +61,13 @@ function WeatherGlyph({ icon }: { icon: string }) {
   return (
     <svg className="weather-svg" viewBox="0 0 64 64" fill="none">
       <circle cx="42" cy="21" r="8" fill="#DBEAFE" stroke="currentColor" strokeWidth="2.2" />
-      <path className="cloud-drift" d="M16 44h28a9 9 0 0 0 1-17.9A13 13 0 0 0 20 24a10 10 0 0 0-4 20Z" fill="#FFFFFF" stroke="currentColor" strokeWidth="2.2" />
+      <path
+        className="cloud-drift"
+        d="M16 44h28a9 9 0 0 0 1-17.9A13 13 0 0 0 20 24a10 10 0 0 0-4 20Z"
+        fill="#FFFFFF"
+        stroke="currentColor"
+        strokeWidth="2.2"
+      />
     </svg>
   )
 }
@@ -133,19 +122,42 @@ export default function DashboardPage({
 }) {
   const { lang, t } = useI18n()
   const { today, graduationDays, todos, weatherCity } = data
-  const clock24h = (data as any).appearance?.clock24h !== false
+  const clock24h = data.appearance?.clock24h !== false
   const [now, tick] = useState(new Date())
-  const [ganttMode, setGanttMode] = useState<'day' | 'week'>('week')
+  const [ganttMode, setGanttMode] = useState<'day' | 'week'>('day')
   const [todoTab, setTodoTab] = useState<'active' | 'today' | 'done'>('active')
   const [modal, open] = useState('')
   const [editingTodo, setEditingTodo] = useState<Data | null>(null)
   const [busy, wait] = useState(false)
   const [city, setCity] = useState(weatherCity === '广州' ? 'Guangzhou' : weatherCity || 'Guangzhou')
-  const [weather, setWeather] = useState<Data>({ city: 'Guangzhou', temp: 18, humidity: 60, wind: 10, label: 'Partly Cloudy', icon: 'cloud-sun' })
+  const [weather, setWeather] = useState<Data>({
+    city: 'Guangzhou',
+    temp: 18,
+    humidity: 60,
+    wind: 10,
+    label: 'Partly Cloudy',
+    icon: 'cloud-sun',
+  })
 
-  const dayOfYear = Math.floor((Date.parse(today) - Date.parse(today.slice(0, 4) + '-01-01')) / 86400000)
-  const [quoteIdx, setQuoteIdx] = useState(Math.abs(dayOfYear) % QUOTES.length)
-
+  const [draft, setDraft] = useState('')
+  const [pending, setPending] = useState<Record<string, boolean>>({})
+  function toggle(item: Data) {
+    const completed = !item.completed
+    setPending((p) => ({ ...p, [item.id]: completed }))
+    Promise.all([
+      api('todos/' + item.id, 'PATCH', { completed }),
+      new Promise((resolve) => setTimeout(resolve, 350)),
+    ])
+      .then(refresh)
+      .catch(failure)
+      .finally(() =>
+        setPending((p) => {
+          const next = { ...p }
+          delete next[item.id]
+          return next
+        }),
+      )
+  }
   useEffect(() => {
     const timer = setInterval(() => tick(new Date()), 1000)
     return () => clearInterval(timer)
@@ -164,56 +176,56 @@ export default function DashboardPage({
   const sec = now.toTimeString().slice(6, 8)
   const hour = now.getHours()
   const greeting =
-    hour < 12 ? t('Good Morning', '早上好') : hour < 18 ? t('Good Afternoon', '下午好') : t('Good Evening', '晚上好')
-  const quote = QUOTES[quoteIdx]
+    hour < 12
+      ? t('Good Morning', '早上好')
+      : hour < 18
+        ? t('Good Afternoon', '下午好')
+        : t('Good Evening', '晚上好')
 
-  const filteredTodos = useMemo(() => {
-    if (todoTab === 'done') return todos.filter((t) => t.completed)
-    if (todoTab === 'today') return todos.filter((t) => (t.startAt || t.date).slice(0, 10) === today || (t.endAt || t.date).slice(0, 10) === today)
-    return todos.filter((t) => !t.completed)
-  }, [todos, todoTab, today])
-
-  const ganttWindow = useMemo(() => {
-    if (ganttMode === 'day') {
-      const start = new Date(`${today}T07:00:00`).getTime()
-      const end = new Date(`${today}T23:00:00`).getTime()
-      const ticks = ['07:00', '11:00', '15:00', '19:00', '23:00']
-      return { start, end, ticks }
-    }
-    const start = new Date(`${today}T00:00:00`).getTime()
-    const end = start + 7 * 86400000
-    const ticks = Array.from({ length: 7 }, (_, i) => {
-      const d = new Date(start + i * 86400000)
-      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-    })
-    return { start, end, ticks }
-  }, [ganttMode, today])
-
-  const ganttTasks = useMemo(() => {
-    const span = ganttWindow.end - ganttWindow.start
-    return todos
-      .map((t) => {
-        const s = parseDateTime(t.startAt, t.date, '09:00').getTime()
-        const eRaw = parseDateTime(t.endAt, t.date, t.deadline || '10:30').getTime()
-        const e = Math.max(eRaw, s + 20 * 60000)
-        if (e < ganttWindow.start || s > ganttWindow.end) return null
-        const leftPct = Math.max(0, ((s - ganttWindow.start) / span) * 100)
-        const rightPct = Math.min(100, ((e - ganttWindow.start) / span) * 100)
-        const widthPct = Math.max(4, rightPct - leftPct)
-        const mins = Math.round((e - s) / 60000)
-        const durLabel = mins >= 60 ? `${(mins / 60).toFixed(mins % 60 === 0 ? 0 : 1)}h` : `${mins}m`
-        return { ...t, leftPct, widthPct, durLabel, startMs: s, endMs: e }
-      })
-      .filter(Boolean)
-      .sort((a: any, b: any) => Number(Boolean(a.completed)) - Number(Boolean(b.completed)) || a.startMs - b.startMs || a.endMs - b.endMs) as Array<Data & { leftPct: number; widthPct: number; durLabel: string }>
-  }, [todos, ganttWindow])
-
-  const nowPct = useMemo(() => {
-    const t = now.getTime()
-    if (t < ganttWindow.start || t > ganttWindow.end) return null
-    return ((t - ganttWindow.start) / (ganttWindow.end - ganttWindow.start)) * 100
-  }, [now, ganttWindow])
-
+  const tasks = useMemo(
+    () =>
+      todos
+        .map((item): Data => {
+          const start = parseDateTime(item.startAt, item.date).getTime()
+          const end = parseDateTime(item.endAt, item.date, item.deadline || '10:30').getTime()
+          return {
+            ...item,
+            start,
+            end: Math.max(start, end),
+            range: fmtShortRange(item.startAt, item.endAt, item.date, item.deadline),
+          }
+        })
+        .sort((a, b) => a.start - b.start),
+    [todos],
+  )
+  const midnight = Date.parse(today + 'T00:00')
+  const todayTasks = tasks.filter((x) => x.start < midnight + 86400000 && x.end >= midnight)
+  const done = todayTasks.filter((x) => x.completed).length
+  const active = tasks.filter((x) => !x.completed)
+  const list = todoTab === 'today' ? todayTasks : todoTab === 'active' ? active : tasks.filter((x) => x.completed)
+  const events = data.events.filter((x) => x.date === today)
+  const ms = now.getTime()
+  const eventTasks = events.map((x): Data => {
+    const start = Date.parse(today + 'T' + x.time.slice(0, 5))
+    return { ...x, start, end: start + 59999, event: true, range: x.time }
+  })
+  const candidates = [...todayTasks.filter((x) => !x.completed), ...eventTasks]
+  const live = candidates.find((x) => x.start <= ms && ms <= x.end)
+  const focus = live || candidates.filter((x) => x.start > ms).sort((a, b) => a.start - b.start)[0]
+  const mins = focus ? Math.ceil(((live ? focus.end : focus.start) - ms) / 60000) : 0
+  const day = ganttMode === 'day'
+  const start = midnight + (day ? 7 * 3600000 : 0)
+  const span = day ? 16 * 3600000 : 7 * 86400000
+  const pct = (v: number) => (100 * (v - start)) / span
+  const nowPct = pct(ms)
+  const bars = tasks.filter((x) => (x.end > start || x.start === start) && x.start < start + span)
+  const ticks = day
+    ? ['07:00', '11:00', '15:00', '19:00', '23:00']
+    : Array.from({ length: 7 }, (_, i) => new Date(start + i * 86400000).toLocaleDateString('sv-SE').slice(5))
+  function edit(item: Data | null = null) {
+    setEditingTodo(item)
+    open('todo')
+  }
   const close = () => {
     open('')
     setEditingTodo(null)
@@ -224,248 +236,327 @@ export default function DashboardPage({
   const defaultEnd = `${oneHourLater.toLocaleDateString('sv-SE')}T${oneHourLater.toTimeString().slice(0, 5)}`
 
   return (
-    <div className="dash-editorial">
-      {/* Editorial Decorative Masthead Band */}
-      <div className="masthead-band" style={{ backgroundImage: landscape(data.appearance?.heroBg) }}>
-        <div className="masthead-col">
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <span className="font-serif-formal text-[17px] font-semibold text-[var(--ink)]">
+    <div className="bn-root">
+      <div className="bn-grid">
+        <Card index={0} kind="bn-focus">
+          <div className="bn-live">
+            <div className="bn-stack grow">
+              <div className="bn-head">
+                <span className="bn-row bn-title">
+                  {live && <i className="bn-dot bn-pulse" />}
+                  {live ? t('In progress', '正在推进') : focus ? t('Up next', '即将开始') : t('Today', '今日')}
+                </span>
+              </div>
+              <strong className="truncate">
+                {focus
+                  ? focus.title
+                  : todayTasks.length === 0
+                    ? t('Ready to plan your day', '今日暂无排期，开启专注时刻')
+                    : todayTasks.length === done
+                      ? t('All clear for today', '今日排期已全部达成')
+                      : t('Review unfinished tasks', '还有待办可继续推进')}
+              </strong>
+              <div className="bn-row flex-wrap">
+                {focus && (
+                  <>
+                    {focus.range}
+                    <em>
+                      {live
+                        ? t(mins + ' min left', '剩余 ' + mins + ' 分钟')
+                        : t('In ' + mins + ' min', mins + ' 分钟后开始')}
+                    </em>
+                  </>
+                )}
+                {focus && !focus.event && (
+                  <Button variant="secondary" size="sm" className="bn-action" isDisabled={focus.id in pending} onPress={() => toggle(focus)}>
+                    {t('Complete', '完成')}
+                  </Button>
+                )}
+                {!focus &&
+                  (active.length
+                    ? t(`${active.length} pending tasks in queue`, `清单中还有 ${active.length} 项待办可推进`)
+                    : t('Use quick-add or schedule to plan blocks', '可在待办清单中回车记事，或点击下方新增时间块'))}
+              </div>
+            </div>
+            <div className="bn-ring">
+              <svg viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="44" />
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="44"
+                  pathLength="100"
+                  strokeDasharray="100"
+                  strokeDashoffset={100 - (100 * done) / (todayTasks.length || 1)}
+                />
+              </svg>
+              <b>
+                {done}/{todayTasks.length}
+              </b>
+              {t('Done', '今日完成')}
+            </div>
+          </div>
+          <div className="bn-line">
+            <Segments
+              labels={[t('Today', '今日'), t('Next 7 days', '未来 7 天')]}
+              index={day ? 0 : 1}
+              select={(i) => setGanttMode(i ? 'week' : 'day')}
+            />
+            <Button variant="secondary" size="sm" className="bn-action" onPress={() => edit()}>
+              + {t('Schedule', '新增排期')}
+            </Button>
+          </div>
+          <div className="bn-chart">
+            <div className="bn-axis">
+              {ticks.map((v, i) => (
+                <span
+                  key={v}
+                  style={{
+                    left: (day ? i * 25 : ((i + 0.5) * 100) / 7) + '%',
+                    translate: '-' + (day ? i * 25 : 50) + '%',
+                  }}
+                >
+                  {v}
+                </span>
+              ))}
+            </div>
+            <div className="bn-tracks" style={{ '--step': day ? '25%' : '14.285714%' } as CSSProperties}>
+              {nowPct >= 0 && nowPct <= 100 && (
+                <div className="bn-scale">
+                  {' '}
+                  <div className="bn-now" style={{ left: nowPct + '%' }}>
+                    <i className="bn-dot bn-pulse" />
+                  </div>
+                </div>
+              )}
+              {!bars.length && (
+                <div className="py-10 text-center">{t('No tasks in this window', '此时段暂无排期')}</div>
+              )}
+              {bars.map((x) => {
+                const left = Math.max(0, pct(x.start))
+                const end = Math.max(x.start + 25 * 60000, x.end)
+                const width = Math.max(day ? 3 : 2, Math.min(100, pct(end)) - left)
+
+                return (
+                  <Action
+                    key={x.id}
+                    className="bn-track"
+                    data-kind={x.completed ? 'done' : x.category}
+                    title={x.title + ' · ' + x.range}
+                    onClick={() => edit(x)}
+                  >
+                    <span className="truncate">{x.title}</span>
+                    <span className="bn-lane">
+                      <i style={{ left: Math.min(left, 100 - width) + '%', width: width + '%' }} />
+                    </span>
+                  </Action>
+                )
+              })}
+            </div>
+          </div>
+          {!!events.length && (
+            <div className="bn-events">
+              {events.map((x) => (
+                <em key={x.id}>
+                  {x.time} · {x.title}
+                </em>
+              ))}
+            </div>
+          )}
+        </Card>
+        <Card index={1} kind="bn-reminders">
+          <div className="bn-head">
+            <span className="bn-title">
+              {t('Reminders', '待办清单')} <em>{active.length}</em>
+            </span>
+            <Segments
+              labels={[t('Pending', '待完成'), t('Today', '今日'), t('Done', '已完成')]}
+              index={['active', 'today', 'done'].indexOf(todoTab)}
+              select={(i) => setTodoTab((['active', 'today', 'done'] as const)[i])}
+            />
+          </div>
+          <form
+            className="bn-add"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (!draft.trim() || busy) return
+              wait(true)
+              api('todos', 'POST', {
+                title: draft.trim(),
+                date: today,
+                deadline: defaultEnd.slice(11),
+                startAt: defaultStart.replace('T', ' '),
+                endAt: defaultEnd.replace('T', ' '),
+                category: 'General',
+              })
+                .then(() => {
+                  setDraft('')
+                  setTodoTab('active')
+                  refresh()
+                })
+                .catch(failure)
+                .finally(() => wait(false))
+            }}
+          >
+            <FieldInput
+              disabled={busy}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder={t('Add a task and press Enter', '添加今日待办，回车直达…')}
+            />
+            <Action type="button" title={t('Schedule', '新增排期')} onClick={() => edit()}>
+              <CalendarRange size={17} />
+            </Action>
+          </form>
+          <div className="bn-list">
+            {list.map((x) => {
+              const checked = pending[x.id] ?? !!x.completed
+              return (
+                <div className="bn-row bn-item" key={x.id}>
+                  <Action
+                    role="checkbox"
+                    aria-label={x.title}
+                    aria-checked={checked}
+                    disabled={x.id in pending}
+                    onClick={() => toggle(x)}
+                  >
+                    <span>
+                      <Check size={13} />
+                    </span>
+                  </Action>
+                  <div className="grow truncate">
+                    <b>{x.title}</b>
+                    <div>
+                      {x.range} · {lang === 'zh' ? categories[x.category] || x.category : x.category}
+                    </div>
+                  </div>
+                  <Action aria-label={t('Edit', '编辑')} onClick={() => edit(x)}>
+                    <Pencil size={15} />
+                  </Action>
+                  <Action
+                    aria-label={t('Delete', '删除') + ' ' + x.title}
+                    onClick={() =>
+                      api('todos/' + x.id, 'DELETE')
+                        .then(refresh)
+                        .catch(failure)
+                    }
+                  >
+                    <Trash2 size={15} />
+                  </Action>
+                </div>
+              )
+            })}
+            {!list.length && (
+              <div className="bn-empty">
+                <span className="bn-empty-icon">
+                  <Check size={18} />
+                </span>
+                {t('No tasks here', '当前筛选下暂无待办')}
+              </div>
+            )}
+          </div>
+        </Card>
+        <Card
+          kind={'bn-sky ' + (hour < 12 ? 'bn-am' : hour < 18 ? 'bn-pm' : 'bn-night')}
+          index={2}
+          style={{
+            backgroundImage: 'linear-gradient(var(--sky),#ffffffb0),' + landscape(data.appearance?.heroBg),
+          }}
+        >
+          <div className="bn-head">
+            <span className="bn-title grow truncate">
               {greeting}, {data.userName}
             </span>
-            <span className="graduation-info">
+            <Action title={t('Background', '更换背景')} onClick={() => open('background')}>
+              <Image size={16} />
+            </Action>
+          </div>
+          <div className="bn-line">
+            <em>
               {graduationDays == null
                 ? t('Set Graduation Date', '设置毕业日期')
                 : graduationDays < 0
                   ? t(`Graduated ${-graduationDays}d ago`, `已毕业 ${-graduationDays} 天`)
                   : t(`${graduationDays}d to Graduation`, `距毕业 ${graduationDays} 天`)}
-            </span>
-          </div>
-          <div className="clock-time tabular-nums">
-            <span>{hhmm}</span>
-            <span className="clock-sec">:{sec}</span>
-            {ampm && <span className="text-sm font-sans font-semibold text-[var(--muted)] ml-1">{ampm}</span>}
-          </div>
-          <div className="text-xs text-[var(--muted)] flex items-center gap-3 flex-wrap">
-            <span>
-              {new Date(today + 'T12:00').toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-US', {
-                weekday: 'long',
-                month: 'long',
-                day: 'numeric',
-                year: 'numeric',
-              })}
-            </span>
-            <button className="change-landscape" onClick={() => open('background')}>
-              <Image size={14} /> {t('Background', '更换背景')}
-            </button>
+            </em>
             {onOpenAssistant && (
-              <button
-                className="inline-flex items-center gap-1 text-[#2563EB] font-semibold px-2.5 py-0.5 rounded-md bg-white/80 backdrop-blur border border-[#BFDBFE]"
-                onClick={onOpenAssistant}
-              >
-                <Sparkles className="!w-3.5 !h-3.5" /> {t('Ask AI', '问 AI')}
-              </button>
+              <Button variant="secondary" size="sm" className="bn-row bn-ask" onPress={onOpenAssistant}>
+                <Sparkles size={14} />
+                {t('Ask AI', '问 AI')}
+              </Button>
             )}
           </div>
-        </div>
-
-        <div className="masthead-col">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <MapPin className="!w-4 !h-4 text-[#2563EB] flex-none" />
-            <select
-              aria-label="Select weather city"
-              className="text-sm font-serif-formal font-semibold border border-[var(--line)] rounded-lg px-2 py-0.5 bg-white/80 text-[var(--ink)] max-w-full"
-              value={city}
-              onChange={(e) => {
-                const next = e.target.value
-                setCity(next)
-                api('settings', 'PATCH', { weatherCity: next }).catch(() => {})
-              }}
-            >
-              {['Guangzhou', 'Chongqing', 'Shanghai', 'Beijing', 'Shenzhen', 'Hangzhou', 'Chengdu', 'Wuhan', 'Nanjing'].map((c) => (
-                <option key={c} value={c}>
-                  {lang === 'zh' ? CITY_ZH[c] || c : c}
-                </option>
-              ))}
-            </select>
+          <div className="bn-time">
+            {hhmm}
+            <small>
+              :{sec} {ampm}
+            </small>
           </div>
-          <div className="flex items-center gap-3">
-            <WeatherGlyph icon={weather.icon} />
-            <div>
-              <div className="font-serif-formal text-[34px] leading-none font-bold tabular-nums">{weather.temp}°C</div>
-              <div className="text-xs text-[var(--muted)] mt-1">{lang === 'zh' ? WEATHER_ZH[weather.label] || weather.label : weather.label}</div>
-            </div>
+          <div>
+            {now.toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-US', {
+              weekday: 'long',
+              month: 'long',
+              day: 'numeric',
+            })}
           </div>
-          <div className="flex items-center gap-3 text-xs text-[var(--muted)] tabular-nums">
-            <span className="inline-flex items-center gap-1">
-              <Droplets className="!w-3.5 !h-3.5" /> {weather.humidity}%
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Wind className="!w-3.5 !h-3.5" /> {weather.wind} km/h
-            </span>
-          </div>
-        </div>
+          <div className="bn-weather">
+            <div className="bn-city">
+              <Picker
+                aria-label={t('Select weather city', '选择城市')}
 
-        <div className="masthead-col">
-          <blockquote className="quote-editorial">“{lang === 'zh' ? quote.zh : quote.en}”</blockquote>
-          <div className="flex items-center justify-between text-xs text-[var(--muted)] mt-1">
-            <span className="font-serif-formal">— {lang === 'zh' ? quote.authorZh : quote.authorEn}</span>
-            <button
-              className="p-1.5 rounded-lg bg-white/75 backdrop-blur border border-[var(--line)] text-[var(--muted)]"
-              title={t('Next quote', '换一句')}
-              onClick={() => setQuoteIdx((i) => (i + 1) % QUOTES.length)}
-            >
-              <RefreshCw className="!w-3.5 !h-3.5" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <FinanceOverview data={data} refresh={refresh} />
-
-      {/* Main Split: Minute-Accurate Gantt Chart + Multi-Day Tasks */}
-      <div className="editorial-split">
-        <div className="editorial-panel">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <div>
-              <h2 className="inline-flex items-center !justify-start gap-2">
-                <CalendarRange className="!w-4.5 !h-4.5 text-[#2563EB]" />
-                <span>{t('Task Gantt Timeline', '任务甘特时间轴')}</span>
-              </h2>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="seg-tabs">
-                <button aria-pressed={ganttMode === 'day'} onClick={() => setGanttMode('day')}>
-                  {t('Today', '今日')}
-                </button>
-                <button aria-pressed={ganttMode === 'week'} onClick={() => setGanttMode('week')}>
-                  {t('Next 7 Days', '未来 7 天')}
-                </button>
-              </div>
-              <button
-                className="primary inline-flex items-center gap-1 text-xs !py-1.5 !px-3"
-                onClick={() => {
-                  setEditingTodo(null)
-                  open('todo')
+                value={city}
+                onChange={(e) => {
+                  const next = e.target.value
+                  setCity(next)
+                  api('settings', 'PATCH', { weatherCity: next }).catch(() => {})
                 }}
               >
-                <Plus className="!w-3.5 !h-3.5" /> {t('Schedule', '新增排期')}
-              </button>
+                {[
+                  'Guangzhou',
+                  'Chongqing',
+                  'Shanghai',
+                  'Beijing',
+                  'Shenzhen',
+                  'Hangzhou',
+                  'Chengdu',
+                  'Wuhan',
+                  'Nanjing',
+                ].map((c) => (
+                  <option key={c} value={c}>
+                    {lang === 'zh' ? CITY_ZH[c] || c : c}
+                  </option>
+                ))}
+              </Picker>
+              <span> {lang === 'zh' ? WEATHER_ZH[weather.label] || weather.label : weather.label}</span>
+            </div>
+            <div className="bn-row">
+              {' '}
+              <WeatherGlyph icon={weather.icon} />
+              <strong>{weather.temp}°C</strong>
+            </div>
+            <div className="bn-metrics">
+              <span className="bn-row">
+                <Droplets size={14} />
+                {weather.humidity}%
+              </span>
+              <span className="bn-row">
+                <Wind size={14} />
+                {weather.wind} km/h
+              </span>
             </div>
           </div>
-
-          <div className="gantt-wrap">
-            <div className="gantt-axis tabular-nums" style={{ gridTemplateColumns: `repeat(${ganttWindow.ticks.length - 1}, 1fr)` }}>
-              {ganttWindow.ticks.slice(0, -1).map((tickLbl) => (
-                <span key={tickLbl}>{tickLbl}</span>
-              ))}
-            </div>
-
-            <div className="gantt-rows">
-              {!ganttTasks.length && (
-                <div className="py-10 text-center text-sm text-[var(--muted)]">
-                  {t('No scheduled tasks', '暂无排期')}
-                </div>
-              )}
-              {ganttTasks.map((t) => (
-                <div className="gantt-row" key={t.id}>
-                  <button
-                    className={`gantt-label text-left ${t.completed ? 'done' : ''}`}
-                    title={`${t.title} (${fmtShortRange(t.startAt, t.endAt, t.date, t.deadline)})`}
-                    onClick={() => {
-                      setEditingTodo(t)
-                      open('todo')
-                    }}
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB] flex-none" />
-                    <span className="truncate">{t.title}</span>
-                  </button>
-                  <div className="gantt-track">
-                    {ganttWindow.ticks.slice(1, -1).map((_, idx) => (
-                      <span
-                        key={idx}
-                        className="gantt-gridline"
-                        style={{ left: `${((idx + 1) / (ganttWindow.ticks.length - 1)) * 100}%` }}
-                      />
-                    ))}
-                    {nowPct !== null && <span className="gantt-now" style={{ left: `${nowPct}%` }} title={`Current time ${hhmm}`} />}
-                    <div
-                      className={`gantt-bar ${t.completed ? 'done' : ''}`}
-                      style={{ left: `${t.leftPct}%`, width: `${t.widthPct}%` }}
-                      title={`${t.title}\n${fmtShortRange(t.startAt, t.endAt, t.date, t.deadline)} (${t.durLabel})`}
-                      onClick={() => {
-                        setEditingTodo(t)
-                        open('todo')
-                      }}
-                    >
-                      {t.durLabel}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="editorial-panel">
-          <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
-            <h2 className="inline-flex items-center !justify-start gap-2 whitespace-nowrap">
-              <Clock className="!w-4.5 !h-4.5 text-[#2563EB]" />
-              <span>{t('All Tasks', '全部待办')}</span>
-            </h2>
-            <div className="seg-tabs">
-              <button className="!px-2.5 text-xs" aria-pressed={todoTab === 'active'} onClick={() => setTodoTab('active')}>
-                {t(`Active (${todos.filter((x) => !x.completed).length})`, `待完成 (${todos.filter((x) => !x.completed).length})`)}
-              </button>
-              <button className="!px-2.5 text-xs" aria-pressed={todoTab === 'today'} onClick={() => setTodoTab('today')}>
-                {t('Today', '今日')}
-              </button>
-              <button className="!px-2.5 text-xs" aria-pressed={todoTab === 'done'} onClick={() => setTodoTab('done')}>
-                {t('Done', '已完成')}
-              </button>
-            </div>
-          </div>
-
-          <div className="tasks">
-            {filteredTodos.map((item) => (
-              <div className="task" key={item.id}>
-                <label className={item.completed ? 'done' : ''}>
-                  <input
-                    type="checkbox"
-                    checked={item.completed}
-                    onChange={(e) => api('todos/' + item.id, 'PATCH', { completed: e.target.checked }).then(refresh).catch(failure)}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium leading-snug">{item.title}</div>
-                    <small className="tabular-nums text-[12px]">
-                      {fmtShortRange(item.startAt, item.endAt, item.date, item.deadline)} · {item.category || t('General', '常规')}
-                    </small>
-                  </div>
-                </label>
-                <button
-                  aria-label={t('Edit schedule', '编辑排期')}
-                  className="text-xs px-1.5 py-0.5 text-[#2563EB]"
-                  onClick={() => {
-                    setEditingTodo(item)
-                    open('todo')
-                  }}
-                >
-                  {t('Edit', '编辑')}
-                </button>
-                <button aria-label={'Delete ' + item.title} onClick={() => api('todos/' + item.id, 'DELETE').then(refresh).catch(failure)}>
-                  <Trash2 />
-                </button>
-              </div>
-            ))}
-            {!filteredTodos.length && <small className="block py-6 text-center">{t('No tasks in this view', '当前筛选下暂无待办')}</small>}
-          </div>
-        </div>
+        </Card>
+        <Summary data={data} refresh={refresh} />
       </div>
-
-      <DiaryBook data={data} refresh={refresh} />
-      {modal === 'background' && <BackgroundPicker current={data.appearance?.heroBg} refresh={refresh} close={close} />}
+      {modal === 'background' && (
+        <BackgroundPicker current={data.appearance?.heroBg} refresh={refresh} close={close} />
+      )}
 
       {modal === 'todo' && (
-        <Modal title={editingTodo ? t('Edit Scheduled Task', '编辑待办排期') : t('Schedule New Task', '新增待办排期')} close={close}>
+        <Modal
+          title={editingTodo ? t('Edit Scheduled Task', '编辑待办排期') : t('Schedule New Task', '新增待办排期')}
+          close={close}
+        >
           <form
             onSubmit={(e) => {
               e.preventDefault()
@@ -476,7 +567,7 @@ export default function DashboardPage({
               const category = String(fd.get('category') || 'General')
               const startAt = startLocal.replace('T', ' ')
               const endAt = endLocal.replace('T', ' ')
-              if (endAt < startAt) return alert('End time must be after start time.')
+              if (endAt <= startAt) return alert(t('End time must be after start time.', '结束时间须晚于开始时间'))
               wait(true)
               api(editingTodo ? 'todos/' + editingTodo.id : 'todos', editingTodo ? 'PATCH' : 'POST', {
                 title,
@@ -487,6 +578,7 @@ export default function DashboardPage({
                 category,
               })
                 .then(() => {
+                  if (!editingTodo) setDraft('')
                   refresh()
                   close()
                 })
@@ -496,47 +588,53 @@ export default function DashboardPage({
           >
             <label>
               {t('Task Title', '任务名称')}
-              <input
+              <FieldInput
                 name="title"
                 autoFocus
                 required
-                defaultValue={editingTodo?.title || ''}
+                defaultValue={editingTodo?.title ?? draft}
                 placeholder={t('e.g. Run 3DGS ablation across test plots', '例如：完成 3DGS 消融实验表格核对')}
               />
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label>
                 {t('Start Time (Exact Minute)', '开始时间（精确到分钟）')}
-                <input
+                <FieldInput
                   type="datetime-local"
                   name="startAt"
                   required
-                  defaultValue={editingTodo ? toDatetimeLocal(editingTodo.startAt, editingTodo.date, '09:00') : defaultStart}
+                  defaultValue={
+                    editingTodo ? toDatetimeLocal(editingTodo.startAt, editingTodo.date, '09:00') : defaultStart
+                  }
                 />
               </label>
               <label>
                 {t('End Time (Exact Minute)', '结束时间（精确到分钟）')}
-                <input
+                <FieldInput
                   type="datetime-local"
                   name="endAt"
                   required
-                  defaultValue={editingTodo ? toDatetimeLocal(editingTodo.endAt, editingTodo.date, editingTodo.deadline || '10:30') : defaultEnd}
+                  defaultValue={
+                    editingTodo
+                      ? toDatetimeLocal(editingTodo.endAt, editingTodo.date, editingTodo.deadline || '10:30')
+                      : defaultEnd
+                  }
                 />
               </label>
             </div>
             <label>
-              Category
-              <select name="category" defaultValue={editingTodo?.category || 'Research'}>
+              {t('Category', '分类')}
+              <Picker aria-label="任务类别" name="category" defaultValue={editingTodo?.category || 'Research'}>
                 {['Research', 'Project', 'Study', 'Internship', 'Career', 'General'].map((c) => (
                   <option key={c} value={c}>
-                    {c}
+                    {lang === 'zh' ? categories[c] : c}
                   </option>
                 ))}
-              </select>
+              </Picker>
             </label>
-            <button className="primary" disabled={busy}>
-              {editingTodo ? 'Save Changes' : 'Add to Tasks & Gantt'}
-            </button>
+            <Button variant="primary" type="submit" className="primary" isDisabled={busy}>
+              {editingTodo ? t('Save Changes', '保存修改') : t('Add to Tasks & Gantt', '添加排期')}
+            </Button>
           </form>
         </Modal>
       )}

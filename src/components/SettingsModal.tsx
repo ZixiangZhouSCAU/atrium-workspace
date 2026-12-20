@@ -1,3 +1,7 @@
+import { Picker, Overlay } from '../design-system/fields'
+import ReviewSchedule from './ReviewSchedule'
+import { Action, FieldInput, FieldArea } from '../design-system/actions'
+import { Button } from '@heroui/react'
 import { useEffect, useRef, useState } from 'react'
 import {
   User,
@@ -72,30 +76,26 @@ export default function SettingsModal({
   const [curCloudPwd, setCurCloudPwd] = useState('')
   const [newCloudPwd, setNewCloudPwd] = useState('')
   const [delCloudPwd, setDelCloudPwd] = useState('')
-  const [aiPrefs, setAiPrefs] = useState<{ mode: 'auto' | 'api' | 'cli'; includeContext: boolean }>(() => {
+  const [aiPrefs, setAiPrefs] = useState<{ mode: 'auto' | 'api' | 'cli' }>(() => {
     try {
       const raw = JSON.parse(localStorage.getItem('atrium-ai-prefs') || '{}')
       return {
         mode: ['auto', 'api', 'cli'].includes(raw.mode) ? raw.mode : 'auto',
-        includeContext: raw.includeContext !== false,
       }
     } catch {
-      return { mode: 'auto', includeContext: true }
+      return { mode: 'auto' }
     }
   })
-  const updateAiPrefs = (patch: Partial<{ mode: 'auto' | 'api' | 'cli'; includeContext: boolean }>) => {
+  const updateAiPrefs = (patch: Partial<{ mode: 'auto' | 'api' | 'cli' }>) => {
     setAiPrefs((prev) => {
       const next = { ...prev, ...patch }
       localStorage.setItem('atrium-ai-prefs', JSON.stringify(next))
       return next
     })
   }
-  const dialogRef = useRef<HTMLDialogElement>(null)
   const importRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    const d = dialogRef.current
-    if (d && !d.open) d.showModal()
     Promise.all([api<Data>('settings'), api<any>('stats'), api<any>('auth/status')])
       .then(([s, st, au]) => {
         setCfg(s)
@@ -185,28 +185,18 @@ export default function SettingsModal({
   ]
 
   return (
-    <dialog
-      ref={dialogRef}
-      className="settings-dialog"
-      onCancel={(e) => {
-        e.preventDefault()
-        close()
-      }}
-      onClick={(e) => {
-        if (e.target === dialogRef.current) close()
-      }}
-    >
+    <Overlay title={t('Settings', '系统设置')} close={close} className="settings-dialog">
       <div className="settings-shell">
         <div className="settings-nav">
           <div className="px-3 pb-3 mb-2 border-b border-[var(--line)]">
             <div className="font-serif-formal font-bold text-lg text-[var(--ink)]">{t('Settings', '系统设置')}</div>
-            <small>Atrium Workspace v4.3</small>
+            <small>Atrium Workspace</small>
           </div>
           {navItems.map(({ key, label, icon: Icon }) => (
-            <button key={key} aria-pressed={tab === key} onClick={() => setTab(key)}>
+            <Button variant="ghost" key={key} aria-pressed={tab === key} onPress={() => setTab(key)}>
               <Icon className="!w-4 !h-4" />
               <span>{label}</span>
-            </button>
+            </Button>
           ))}
         </div>
 
@@ -216,9 +206,9 @@ export default function SettingsModal({
               <h2 className="font-serif-formal text-xl font-bold">{navItems.find((x) => x.key === tab)?.label}</h2>
               {savedNotice && <small className="text-[#2563EB] font-medium">{savedNotice}</small>}
             </div>
-            <button aria-label={t('Close settings', '关闭设置')} onClick={close}>
+            <Action aria-label={t('Close settings', '关闭设置')} onClick={close}>
               <X />
-            </button>
+            </Action>
           </div>
 
           {!cfg ? (
@@ -230,7 +220,7 @@ export default function SettingsModal({
                   <div>
                     <small className="font-semibold text-[var(--ink)] block mb-2">{t('Interface Language', '界面语言')}</small>
                     <div className="seg-tabs">
-                      <button
+                      <Action
                         aria-pressed={lang === 'en'}
                         onClick={() => {
                           setLang('en')
@@ -238,8 +228,8 @@ export default function SettingsModal({
                         }}
                       >
                         English
-                      </button>
-                      <button
+                      </Action>
+                      <Action
                         aria-pressed={lang === 'zh'}
                         onClick={() => {
                           setLang('zh')
@@ -247,14 +237,14 @@ export default function SettingsModal({
                         }}
                       >
                         简体中文
-                      </button>
+                      </Action>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
                     <label className="text-xs text-[var(--muted)]">
                       {t('Display Name', '显示名称')}
-                      <input
+                      <FieldInput
                         value={cfg.userName || ''}
                         onChange={(e) => setCfg({ ...cfg, userName: e.target.value })}
                         className="mt-1 w-full px-3 py-2 border border-[var(--line)] rounded-lg text-[var(--ink)]"
@@ -262,7 +252,7 @@ export default function SettingsModal({
                     </label>
                     <label className="text-xs text-[var(--muted)]">
                       {t('Graduation Date', '毕业倒计时日期')}
-                      <input
+                      <FieldInput
                         type="date"
                         value={cfg.graduationDate || ''}
                         onChange={(e) => setCfg({ ...cfg, graduationDate: e.target.value })}
@@ -273,7 +263,7 @@ export default function SettingsModal({
                   <div className="grid grid-cols-2 gap-4">
                     <label className="text-xs text-[var(--muted)]">
                       {t('Default Weather City', '默认天气城市')}
-                      <select
+                      <Picker aria-label="天气城市"
                         value={cfg.weatherCity || 'Guangzhou'}
                         onChange={(e) => setCfg({ ...cfg, weatherCity: e.target.value })}
                         className="mt-1 w-full h-10 px-3 border border-[var(--line)] rounded-lg text-[var(--ink)] bg-white"
@@ -283,11 +273,11 @@ export default function SettingsModal({
                             {c}
                           </option>
                         ))}
-                      </select>
+                      </Picker>
                     </label>
                     <label className="text-xs text-[var(--muted)] flex flex-col justify-end">
                       <span className="inline-flex items-center gap-2 py-2.5 text-sm text-[var(--ink)] cursor-pointer">
-                        <input
+                        <FieldInput
                           type="checkbox"
                           checked={cfg.clock24h !== false}
                           onChange={(e) => setCfg({ ...cfg, clock24h: e.target.checked })}
@@ -296,7 +286,7 @@ export default function SettingsModal({
                       </span>
                     </label>
                   </div>
-                  <button
+                  <Action
                     className="primary text-sm"
                     disabled={busy}
                     onClick={() =>
@@ -310,7 +300,7 @@ export default function SettingsModal({
                     }
                   >
                     {t('Save General Preferences', '保存常规偏好')}
-                  </button>
+                  </Action>
                   <div className="pt-3 border-t border-[var(--line)]">
                     <small className="font-semibold text-[var(--ink)] block mb-2">
                       {t('Workspace Modules (hide unused sidebar entries without deleting data)', '模块管理（隐藏不需要的侧边栏入口，保留全部数据）')}
@@ -331,7 +321,7 @@ export default function SettingsModal({
                         const currentList: string[] = Array.isArray(cfg.enabledModules) && cfg.enabledModules.length ? cfg.enabledModules : allMods
                         const on = currentList.includes(modKey)
                         return (
-                          <button
+                          <Action
                             key={modKey}
                             type="button"
                             className={`px-3 py-1.5 rounded-lg text-xs font-medium border ${on ? 'bg-[var(--tint)] border-[var(--tint-border)] text-[var(--pine)]' : 'bg-white border-[var(--line)] text-[var(--muted)]'}`}
@@ -344,7 +334,7 @@ export default function SettingsModal({
                           >
                             {on ? '✓ ' : '+ '}
                             {label}
-                          </button>
+                          </Action>
                         )
                       })}
                     </div>
@@ -358,7 +348,7 @@ export default function SettingsModal({
                     <small className="font-semibold text-[var(--ink)] block mb-2">{t('Accent Color', '主题强调色')}</small>
                     <div className="grid grid-cols-2 gap-2.5">
                       {ACCENTS.map((a) => (
-                        <button
+                        <Action
                           key={a.hex}
                           className={`flex items-center gap-3 p-3 rounded-xl border text-left ${cfg.accentColor === a.hex ? 'border-[#2563EB] bg-[#EFF6FF]' : 'border-[var(--line)] bg-white'}`}
                           onClick={() => savePatch({ accentColor: a.hex }, t(`Switched accent to ${a.name}`, `已切换主题色为${a.zh}`))}
@@ -368,7 +358,7 @@ export default function SettingsModal({
                             <div className="font-semibold text-xs text-[var(--ink)]">{t(a.name, a.zh)}</div>
                             <small className="font-mono text-[11px]">{a.hex}</small>
                           </div>
-                        </button>
+                        </Action>
                       ))}
                     </div>
                   </div>
@@ -383,9 +373,9 @@ export default function SettingsModal({
                           ['solid', t('Crisp Solid Paper', '纯白纸感')],
                         ] as const
                       ).map(([k, lbl]) => (
-                        <button key={k} aria-pressed={(cfg.glassMode || 'rich') === k} onClick={() => savePatch({ glassMode: k })}>
+                        <Action key={k} aria-pressed={(cfg.glassMode || 'rich') === k} onClick={() => savePatch({ glassMode: k })}>
                           {lbl}
-                        </button>
+                        </Action>
                       ))}
                     </div>
                   </div>
@@ -400,9 +390,9 @@ export default function SettingsModal({
                           ['comfortable', t('Comfortable', '舒展')],
                         ] as const
                       ).map(([k, lbl]) => (
-                        <button key={k} aria-pressed={(cfg.fontScale || 'standard') === k} onClick={() => savePatch({ fontScale: k })}>
+                        <Action key={k} aria-pressed={(cfg.fontScale || 'standard') === k} onClick={() => savePatch({ fontScale: k })}>
                           {lbl}
-                        </button>
+                        </Action>
                       ))}
                     </div>
                   </div>
@@ -411,17 +401,18 @@ export default function SettingsModal({
 
               {tab === 'ai' && (
                 <div className="space-y-4 text-sm">
+                  <ReviewSchedule />
                   <div>
                     <small className="font-semibold text-[var(--ink)] block mb-2">{t('Provider Presets (OpenAI-Compatible)', '模型服务商预设（兼容 OpenAI 接口）')}</small>
                     <div className="flex flex-wrap gap-2">
                       {PROVIDERS.map((p) => (
-                        <button
+                        <Action
                           key={p.id}
                           className={`px-3 py-1.5 rounded-md text-xs font-medium border ${cfg.provider === p.id ? 'bg-[#EFF4FF] text-[#3370FF] border-[#C2D4FF]' : 'border-[var(--line)] bg-white text-[var(--ink)]'}`}
                           onClick={() => setCfg({ ...cfg, provider: p.id, baseUrl: p.baseUrl, model: p.model })}
                         >
                           {p.label}
-                        </button>
+                        </Action>
                       ))}
                     </div>
                   </div>
@@ -429,7 +420,7 @@ export default function SettingsModal({
                   <div className="grid grid-cols-2 gap-3">
                     <label className="text-xs text-[var(--muted)]">
                       {t('API Base URL', '接口地址 (Base URL)')}
-                      <input
+                      <FieldInput
                         value={cfg.baseUrl || ''}
                         onChange={(e) => setCfg({ ...cfg, baseUrl: e.target.value })}
                         className="mt-1 w-full px-3 py-2 border border-[var(--line)] rounded-lg text-[var(--ink)]"
@@ -437,7 +428,7 @@ export default function SettingsModal({
                     </label>
                     <label className="text-xs text-[var(--muted)]">
                       {t('Model Name', '模型名称')}
-                      <input
+                      <FieldInput
                         value={cfg.model || ''}
                         onChange={(e) => setCfg({ ...cfg, model: e.target.value })}
                         className="mt-1 w-full px-3 py-2 border border-[var(--line)] rounded-lg text-[var(--ink)]"
@@ -447,7 +438,7 @@ export default function SettingsModal({
 
                   <label className="block text-xs text-[var(--muted)]">
                     {t('API Key (stored strictly locally in SQLite)', 'API Key（仅存储于本地 SQLite）')}
-                    <input
+                    <FieldInput
                       type="password"
                       value={cfg.apiKey || ''}
                       placeholder={t('sk-… (leave empty for local Ollama or local knowledge engine)', 'sk-…（留空则使用本地 Ollama 或内置知识引擎）')}
@@ -458,7 +449,7 @@ export default function SettingsModal({
 
                   <label className="block text-xs text-[var(--muted)]">
                     {t('Custom Assistant System Persona (Optional)', '自定义助手系统提示词（可选）')}
-                    <textarea
+                    <FieldArea
                       rows={2}
                       value={cfg.systemPrompt || ''}
                       onChange={(e) => setCfg({ ...cfg, systemPrompt: e.target.value })}
@@ -478,24 +469,20 @@ export default function SettingsModal({
                             ['cli', t('Local CLI', '本地 CLI')],
                           ] as const
                         ).map(([k, lbl]) => (
-                          <button key={k} aria-pressed={aiPrefs.mode === k} onClick={() => updateAiPrefs({ mode: k })}>
+                          <Action key={k} aria-pressed={aiPrefs.mode === k} onClick={() => updateAiPrefs({ mode: k })}>
                             {lbl}
-                          </button>
+                          </Action>
                         ))}
                       </div>
                     </div>
 
-                    <label className="flex items-center gap-2 text-xs text-[var(--ink)] cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={aiPrefs.includeContext}
-                        onChange={(e) => updateAiPrefs({ includeContext: e.target.checked })}
-                      />
-                      <span>{t('Inject live workspace context into AI Assistant', '向 AI 助手注入当前工作台实时上下文')}</span>
-                    </label>
+                    <p className="text-xs text-[var(--muted)]">{t(
+                      'Choose records in the assistant and review excerpts before sending.',
+                      '在助手中逐条选择资料，发送前可核对摘录。工作台上下文不会自动附加。'
+                    )}</p>
 
                     <label className="flex items-center gap-2 text-xs text-[var(--ink)] cursor-pointer">
-                      <input
+                      <FieldInput
                         type="checkbox"
                         checked={cfg.redactSensitive !== false}
                         onChange={(e) => setCfg({ ...cfg, redactSensitive: e.target.checked })}
@@ -519,7 +506,7 @@ export default function SettingsModal({
                   )}
 
                   <div className="flex items-center gap-2">
-                    <button
+                    <Action
                       className="primary text-sm"
                       disabled={busy}
                       onClick={() =>
@@ -537,10 +524,10 @@ export default function SettingsModal({
                       }
                     >
                       {t('Save AI Provider', '保存模型配置')}
-                    </button>
-                    <button className="outlineBtn text-sm" disabled={busy} onClick={runConnectionTest}>
+                    </Action>
+                    <Action className="outlineBtn text-sm" disabled={busy} onClick={runConnectionTest}>
                       {t('Test Connection', '测试连通性')}
-                    </button>
+                    </Action>
                   </div>
                 </div>
               )}
@@ -570,7 +557,7 @@ export default function SettingsModal({
                       </div>
                       <div className="flex items-center gap-2">
                         {!isNativeMobile() && conn.mode === 'local' && onLockNow && (
-                          <button
+                          <Action
                             className="primary text-xs inline-flex items-center gap-1.5"
                             onClick={() => {
                               saveConnection({ mode: 'cloud' })
@@ -580,10 +567,10 @@ export default function SettingsModal({
                           >
                             <Cloud className="!w-3.5 !h-3.5" />
                             {t('Sign In to Cloud', '登录云端账号')}
-                          </button>
+                          </Action>
                         )}
                         {!isNativeMobile() && conn.mode === 'cloud' && (
-                          <button
+                          <Action
                             className="outlineBtn text-xs inline-flex items-center gap-1.5"
                             onClick={() => {
                               saveConnection({ mode: 'local' })
@@ -594,10 +581,10 @@ export default function SettingsModal({
                           >
                             <Laptop className="!w-3.5 !h-3.5" />
                             {t('Switch to Local', '切回本地单机')}
-                          </button>
+                          </Action>
                         )}
                         {conn.mode === 'cloud' && (
-                          <button
+                          <Action
                             className="outlineBtn text-xs inline-flex items-center gap-1.5 text-[#DC2626]"
                             disabled={busy}
                             onClick={async () => {
@@ -614,7 +601,7 @@ export default function SettingsModal({
                           >
                             <LogOut className="!w-3.5 !h-3.5" />
                             {t('Sign Out', '退出登录')}
-                          </button>
+                          </Action>
                         )}
                       </div>
                     </div>
@@ -627,14 +614,14 @@ export default function SettingsModal({
                           {t('Change Cloud Account Password', '修改云端账号密码')}
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                          <input
+                          <FieldInput
                             type="password"
                             value={curCloudPwd}
                             onChange={(e) => setCurCloudPwd(e.target.value)}
                             placeholder={t('Current password', '当前密码')}
                             className="px-3 py-2 text-xs border border-[var(--line)] rounded-lg text-[var(--ink)]"
                           />
-                          <input
+                          <FieldInput
                             type="password"
                             value={newCloudPwd}
                             onChange={(e) => setNewCloudPwd(e.target.value)}
@@ -642,7 +629,7 @@ export default function SettingsModal({
                             className="px-3 py-2 text-xs border border-[var(--line)] rounded-lg text-[var(--ink)]"
                           />
                         </div>
-                        <button
+                        <Action
                           className="primary text-xs"
                           disabled={busy || !curCloudPwd || newCloudPwd.length < 6}
                           onClick={async () => {
@@ -661,7 +648,7 @@ export default function SettingsModal({
                           }}
                         >
                           {t('Update Password', '更新密码')}
-                        </button>
+                        </Action>
                       </div>
 
                       <div className="p-4 rounded-xl border border-red-200 bg-red-50/40 space-y-2.5">
@@ -676,14 +663,14 @@ export default function SettingsModal({
                           )}
                         </small>
                         <div className="flex gap-2">
-                          <input
+                          <FieldInput
                             type="password"
                             value={delCloudPwd}
                             onChange={(e) => setDelCloudPwd(e.target.value)}
                             placeholder={t('Confirm password to delete…', '输入密码确认注销…')}
                             className="flex-1 px-3 py-1.5 text-xs border border-red-200 rounded-lg bg-white text-[var(--ink)]"
                           />
-                          <button
+                          <Action
                             className="outlineBtn text-xs text-[#DC2626] border-red-300"
                             disabled={busy || !delCloudPwd}
                             onClick={async () => {
@@ -702,7 +689,7 @@ export default function SettingsModal({
                             }}
                           >
                             {t('Delete Account', '确认注销')}
-                          </button>
+                          </Action>
                         </div>
                       </div>
                     </div>
@@ -714,7 +701,7 @@ export default function SettingsModal({
                           <small>{authStatus?.email || 'user@atrium.local'}</small>
                         </div>
                         {onLockNow && (
-                          <button
+                          <Action
                             className="outlineBtn text-xs inline-flex items-center gap-1.5 text-[#2563EB] font-semibold"
                             onClick={() => {
                               close()
@@ -722,13 +709,13 @@ export default function SettingsModal({
                             }}
                           >
                             <Lock className="!w-3.5 !h-3.5" /> {t('Lock Workspace Now', '立即锁定工作台')}
-                          </button>
+                          </Action>
                         )}
                       </div>
 
                       <label className="block text-xs text-[var(--muted)]">
                         {t('Account Email', '本地账号邮箱')}
-                        <input
+                        <FieldInput
                           type="email"
                           value={authStatus?.email || ''}
                           onChange={(e) => setAuthStatus((prev) => (prev ? { ...prev, email: e.target.value } : prev))}
@@ -740,7 +727,7 @@ export default function SettingsModal({
                         {authStatus?.hasPasscode
                           ? t('Change Workspace Passcode (min 4 characters)', '修改访问密码（至少 4 位）')
                           : t('Set Workspace Passcode (optional, min 4 characters)', '设置访问密码（可选，至少 4 位）')}
-                        <input
+                        <FieldInput
                           type="password"
                           value={passcodeDraft}
                           onChange={(e) => setPasscodeDraft(e.target.value)}
@@ -750,7 +737,7 @@ export default function SettingsModal({
                       </label>
 
                       <label className="flex items-center gap-2 text-xs text-[var(--ink)] cursor-pointer">
-                        <input
+                        <FieldInput
                           type="checkbox"
                           checked={Boolean(authStatus?.requireSignIn)}
                           onChange={(e) => saveSecurity({ requireSignIn: e.target.checked })}
@@ -759,7 +746,7 @@ export default function SettingsModal({
                       </label>
 
                       <div className="flex items-center gap-2">
-                        <button
+                        <Action
                           className="primary text-sm"
                           disabled={busy}
                           onClick={() =>
@@ -770,15 +757,15 @@ export default function SettingsModal({
                           }
                         >
                           {t('Save Security Settings', '保存安全设置')}
-                        </button>
+                        </Action>
                         {authStatus?.hasPasscode && (
-                          <button
+                          <Action
                             className="outlineBtn text-sm text-[#DC2626]"
                             disabled={busy}
                             onClick={() => confirm(t('Remove workspace passcode?', '确认移除访问密码？')) && saveSecurity({ passcode: '' })}
                           >
                             {t('Remove Passcode', '移除密码')}
-                          </button>
+                          </Action>
                         )}
                       </div>
                     </>
@@ -812,14 +799,14 @@ export default function SettingsModal({
                     >
                       <Download className="!w-4 !h-4" /> {t('Export Full JSON Backup', '导出完整 JSON 备份')}
                     </a>
-                    <button
+                    <Action
                       className="outlineBtn inline-flex items-center gap-1.5 text-sm"
                       disabled={busy}
                       onClick={() => importRef.current?.click()}
                     >
                       <Upload className="!w-4 !h-4" /> {t('Import JSON Backup', '导入 JSON 备份')}
-                    </button>
-                    <input
+                    </Action>
+                    <FieldInput
                       ref={importRef}
                       type="file"
                       accept=".json"
@@ -842,7 +829,7 @@ export default function SettingsModal({
                       )}
                     </small>
                     <div className="flex items-center gap-2 flex-wrap pt-1">
-                      <button
+                      <Action
                         className="outlineBtn text-xs"
                         disabled={busy}
                         onClick={async () => {
@@ -860,8 +847,8 @@ export default function SettingsModal({
                         }}
                       >
                         {t('Initialize Blank Workspace', '初始化空白工作台')}
-                      </button>
-                      <button
+                      </Action>
+                      <Action
                         className="outlineBtn text-xs"
                         disabled={busy}
                         onClick={async () => {
@@ -879,7 +866,7 @@ export default function SettingsModal({
                         }}
                       >
                         {t('Load Demo Workspace', '加载演示工作台')}
-                      </button>
+                      </Action>
                     </div>
                   </div>
                 </div>
@@ -923,6 +910,6 @@ export default function SettingsModal({
           )}
         </div>
       </div>
-    </dialog>
+    </Overlay>
   )
 }

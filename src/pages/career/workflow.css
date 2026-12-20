@@ -1,0 +1,143 @@
+.career-heading,
+.career-heading h1,
+.career-heading .primary,
+.career-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.career-heading {
+  margin-bottom: 20px;
+  gap: 18px;
+}
+.career-heading h1 {
+  font-size: 24px;
+  font-weight: 700;
+}
+.career-heading .primary {
+  margin-left: auto;
+  min-height: 44px;
+}
+.career-explore {
+  display: grid;
+  gap: 16px;
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+}
+.career-explore section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: clamp(14px, 2vw, 30px);
+}
+.career-explore :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+.career-explore h2 {
+  font-size: 18px;
+  font-weight: 650;
+}
+.career-tools {
+  border-bottom: 1px solid var(--line);
+  gap: 16px;
+}
+.career-tools button {
+  color: #475569;
+  min-height: 44px;
+  border-bottom: 2px solid transparent;
+  font-size: 14px;
+}
+.career-tools button[aria-pressed='true'] {
+  color: var(--atrium-accent);
+  border-color: currentColor;
+  font-weight: 600;
+}
+.atrium-dialog .sheet .career-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.career-form .wide {
+  grid-column: 1/-1;
+}
+.career-form :is(input, select, textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin-top: 5px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.career-form label {
+  min-width: 0;
+  font-weight: 500;
+}
+@media (max-width: 960px) {
+  .career-heading {
+    gap: 10px;
+  }
+  .career-heading .atrium-segments {
+    order: 3;
+    width: 100%;
+  }
+  .career-explore .grid-cols-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .career-explore :is(button, a) {
+    min-height: 44px;
+  }
+  .career-explore .flex {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 600px) {
+  .career-heading h1 {
+    font-size: 21px;
+  }
+  .career-heading .atrium-segments button {
+    padding-inline: 3px;
+    font-size: 13px;
+  }
+  .career-heading .atrium-segments:lang(en) button {
+    flex-basis: 46%;
+  }
+  .career-tools {
+    gap: 10px;
+    justify-content: space-between;
+  }
+  .atrium-dialog .sheet .career-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .career-form :is(input, select, textarea) {
+    font-size: 16px;
+  }
+}
+.career-explore section h2.inline-flex {
+  display: flex;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.career-explore section label {
+  font-size: 14px;
+  min-width: 0;
+}
+.career-explore :is(button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--atrium-accent);
+  outline-offset: 1px;
+}
+.career-tools button {
+  border-radius: 0;
+}
+.career-heading .atrium-segments > button[aria-pressed='true'] {
+  background: white;
+  color: var(--atrium-accent-hover);
+}
+@media (max-width: 600px) {
+  .career-explore section :is(select, input, textarea) {
+    font-size: 16px;
+  }
+}

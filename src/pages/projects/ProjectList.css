@@ -1,0 +1,277 @@
+.project-library {
+  container: library / inline-size;
+  color: var(--atrium-ink);
+  font-variant-numeric: tabular-nums;
+}
+.pl-heading,
+.pl-tools,
+.pl-find,
+.pl-find label,
+.project-library li,
+.pl-state,
+.pl-progress,
+.project-library .primary {
+  display: flex;
+  align-items: center;
+}
+.pl-heading {
+  justify-content: space-between;
+  margin-bottom: 18px;
+  gap: 12px;
+}
+.pl-heading h1 {
+  font-size: 24px;
+  font-weight: 700;
+}
+.project-library .primary {
+  min-height: 44px;
+  gap: 7px;
+}
+.pl-panel {
+  background: var(--atrium-card);
+  border: 1px solid var(--atrium-line);
+  border-radius: 16px;
+  box-shadow: var(--shadow-glass-sm);
+}
+.pl-tools {
+  gap: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 16px;
+}
+.pl-tools .atrium-segments > button[aria-pressed='true'] {
+  color: var(--atrium-accent-hover);
+  background: white;
+}
+.pl-find {
+  gap: 10px;
+  max-width: 100%;
+}
+.pl-find select,
+.pl-find label {
+  border: 1px solid #d8dfeb;
+  border-radius: 10px;
+  height: 44px;
+  font-size: 14px;
+  padding-inline: 10px;
+  color: #475569;
+}
+.pl-find select {
+  max-width: 140px;
+}
+.pl-find label {
+  flex: 1;
+  min-width: 0;
+  gap: 8px;
+}
+.pl-find input {
+  min-width: 0;
+  width: 155px;
+  flex: 1;
+  height: 100%;
+  outline: none;
+  background: transparent;
+}
+.pl-find svg {
+  flex: none;
+}
+.pl-find label:focus-within,
+.project-library :is(button, select, a):focus-visible {
+  outline: 2px solid var(--atrium-accent);
+  outline-offset: 1px;
+}
+.project-library ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.project-library li {
+  border-top: 1px solid var(--atrium-line);
+  padding-right: 12px;
+}
+.project-library li:last-child {
+  border-radius: 0 0 16px 16px;
+}
+.project-library li:is(:hover, :focus-within) {
+  background: #f5f8ff;
+}
+.project-library li > a {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 90px minmax(100px, 15%) 118px;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 16px;
+  padding: 18px 16px 18px 22px;
+  font-size: 13px;
+  color: #475569;
+  --highlight: #2563eb;
+}
+.project-library li > a:hover:not(.primary) {
+  background: transparent;
+  color: #475569;
+}
+.project-library li > a[data-status='learning'] {
+  --highlight: #7c3aed;
+}
+.project-library li > a[data-status='paused'] {
+  --highlight: #64748b;
+}
+.project-library li > a[data-status='completed'] {
+  --highlight: #0f766e;
+}
+.project-library li button,
+.pl-emblem {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  color: #475569;
+  border-radius: 10px;
+}
+.pl-emblem {
+  width: 42px;
+  height: 42px;
+  background: color-mix(in srgb, var(--highlight) 8%, white);
+  color: var(--highlight);
+}
+.pl-emblem svg {
+  width: 22px;
+  height: 22px;
+}
+.pl-name {
+  min-width: 0;
+}
+.pl-name strong,
+.pl-name small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pl-name strong {
+  color: var(--atrium-ink);
+  font-weight: 600;
+  font-size: 16px;
+}
+.pl-name small {
+  margin-top: 4px;
+  font-size: 13px;
+}
+.project-library li > a:hover .pl-name strong {
+  color: var(--atrium-accent-hover);
+}
+.pl-state {
+  gap: 7px;
+}
+.pl-state::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  background: var(--highlight);
+  border-radius: 50%;
+}
+.pl-progress {
+  gap: 10px;
+  justify-content: space-between;
+}
+.pl-progress progress {
+  accent-color: var(--highlight);
+  flex: 1;
+  min-width: 0;
+  width: 0;
+  height: 6px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.pl-progress progress::-webkit-progress-bar {
+  background: #e7ecf3;
+}
+.pl-progress progress::-webkit-progress-value {
+  background: var(--highlight);
+  border-radius: 8px;
+}
+.project-library time {
+  text-align: right;
+}
+@container library (max-width:860px) {
+  .pl-tools .atrium-segments,
+  .pl-find {
+    width: 100%;
+  }
+  .pl-find select {
+    max-width: 40%;
+  }
+  .pl-find input {
+    font-size: 16px;
+  }
+  .pl-tools .atrium-segments > button {
+    min-height: 44px;
+    padding-inline: 5px;
+  }
+}
+@container library (max-width:690px) {
+  .pl-heading h1 {
+    font-size: 21px;
+  }
+  .pl-heading {
+    margin-bottom: 14px;
+  }
+  .pl-tools {
+    padding: 12px;
+    gap: 10px;
+  }
+  .project-library li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 48px;
+    align-items: start;
+    padding: 0;
+  }
+  .project-library li > a {
+    grid-column: 1/-1;
+    grid-row: 1;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 16px 14px;
+    font-size: 12px;
+  }
+  .project-library li button {
+    grid-column: 2;
+    grid-row: 1;
+    margin-top: 14px;
+    position: relative;
+  }
+  .pl-emblem {
+    display: none;
+  }
+  .pl-name {
+    grid-column: 1/-1;
+    padding-right: 42px;
+  }
+  .pl-name strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .pl-progress {
+    gap: 6px;
+  }
+  .pl-state {
+    gap: 5px;
+  }
+}
+@container library (max-width:440px) {
+  .pl-tools .atrium-segments > button {
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+  .pl-tools .atrium-segments:lang(en) > button {
+    flex-basis: 29%;
+  }
+  .pl-find select {
+    padding-inline: 5px;
+  }
+}

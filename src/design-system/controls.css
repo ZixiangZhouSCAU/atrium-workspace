@@ -1,0 +1,53 @@
+.atrium-segments {
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  padding: 4px;
+  gap: 3px;
+  background: var(--atrium-surface);
+  border-radius: var(--radius-xl);
+}
+.atrium-segments > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1 0 auto;
+  max-width: 100%;
+  padding: 6px 12px;
+  min-height: 34px;
+  color: #475569;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.atrium-segments > button:hover { color: var(--atrium-accent-hover); }
+.atrium-segments > button[aria-pressed=true] {
+  color: var(--atrium-accent-hover);
+  background: var(--atrium-card);
+  box-shadow: var(--shadow-glass-sm);
+}
+.atrium-segments > button:focus-visible, .atrium-empty button:focus-visible {
+  outline: 2px solid var(--atrium-accent);
+  outline-offset: 1px;
+}
+.atrium-segments > button > span {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+.atrium-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--atrium-ink);
+  overflow-wrap: anywhere;
+}
+.atrium-empty > svg { color: var(--atrium-accent); }
+.atrium-empty > p { max-width: 42ch; color: #475569; font-size: 14px; }
+@media (max-width: 700px), (pointer: coarse) {
+  .atrium-segments > button { min-height: 44px; padding-inline: 9px; }
+}

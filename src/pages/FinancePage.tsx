@@ -1,4 +1,7 @@
-import { useEffect, useState, useRef } from 'react'
+import { Picker } from '../design-system/fields'
+import { Action, FieldInput } from '../design-system/actions'
+import { Button } from '@heroui/react'
+import { lazy, Suspense, useEffect, useState, useRef } from 'react'
 import {
   Eye,
   EyeOff,
@@ -65,9 +68,9 @@ function IconPicker({ initial = '' }) {
   const [value, set] = useState(initial)
   return (
     <div className="wide flex gap-2 flex-wrap items-center">
-      <input type="hidden" name="icon" value={value} />
+      <FieldInput type="hidden" name="icon" value={value} />
       {Object.entries(icons).map(([id, name]) => (
-        <button
+        <Action
           type="button"
           key={id}
           title={name}
@@ -82,7 +85,7 @@ function IconPicker({ initial = '' }) {
           onClick={() => set(id)}
         >
           <AssetIcon value={id} />
-        </button>
+        </Action>
       ))}
     </div>
   )
@@ -222,6 +225,8 @@ function Flow({ ins, outs }: { ins: Data[]; outs: Data[] }) {
   )
 }
 
+const SparkAreaChart = lazy(() => import('../components/tremor/SparkAreaChart'))
+
 export default function FinancePage({ refresh }: { refresh: () => void }) {
   const { t } = useI18n()
   const today = new Date().toLocaleDateString('sv-SE')
@@ -298,7 +303,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
     setTransfers(tr)
 
     setLoaded(true)
-    const hit = first && a.find((r: Data) => r.id === Number(location.hash.split('/')[2]))
+    const hit = first && tab === 'ledger' && a.find((r: Data) => r.id === Number(location.hash.split('/')[2]))
     if (hit) {
       setMonth(hit.date.slice(0, 7))
       open(hit.date)
@@ -308,6 +313,11 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
   useEffect(() => {
     load(true).catch(failure)
   }, [])
+
+  const linkedAccount = Number(location.hash.match(/^#finance\/assets\/(\d+)$/)?.[1])
+  useEffect(() => {
+    if (loaded && linkedAccount) document.getElementById('account-' + linkedAccount)?.scrollIntoView({ block: 'center' })
+  }, [loaded, linkedAccount])
 
   async function run(fn: () => Promise<void>) {
     lock(true)
@@ -408,6 +418,14 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
     }
   })
   const max = Math.max(1, ...daily.map((d) => d.spent))
+  const plotted = daily.filter(({ date }) => date <= today)
+  const hasTrend = plotted.length > 1 && plotted.some((d) => d.spent || d.earned)
+  const trend = (label: string, values: number[]) =>
+    !prefs.noChart && !hideAmount && hasTrend ? (
+      <Suspense fallback={<div className="qj-spark" />}>
+        <SparkAreaChart label={label} data={values} />
+      </Suspense>
+    ) : null
   const peak = Math.max(max, ...daily.map((d) => d.earned))
   const slices = group(kind === 'expense' ? out : ins)
   const total = kind === 'expense' ? monthExpense : monthIncome
@@ -486,7 +504,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
               ['settings', '设置'],
             ] as const
           ).map(([k, label]) => (
-            <button
+            <Action
               key={k}
               type="button"
               role="tab"
@@ -495,34 +513,34 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
               onClick={() => setTab(k)}
             >
               {label}
-            </button>
+            </Action>
           ))}
         </div>
 
         <div className="qj-subnav-actions">
           {tab !== 'ledger' && tab !== 'assets' && tab !== 'settings' && (
             <div className="qj-inline-month">
-              <button type="button" aria-label="上个月" onClick={() => moveMonth(-1)}>
+              <Action type="button" aria-label="上个月" onClick={() => moveMonth(-1)}>
                 ‹
-              </button>
+              </Action>
               <span>
                 {year}年{String(m).padStart(2, '0')}月
               </span>
-              <button type="button" aria-label="下个月" onClick={() => moveMonth(1)}>
+              <Action type="button" aria-label="下个月" onClick={() => moveMonth(1)}>
                 ›
-              </button>
+              </Action>
             </div>
           )}
-          <button
+          <Button variant="outline" size="sm"
             type="button"
             className="qj-subtle-btn"
-            disabled={busy}
-            title="导入微信 CSV / 支付宝 XLSX 账单"
-            onClick={() => file.current?.click()}
+            isDisabled={busy}
+            aria-label="导入微信 CSV / 支付宝 XLSX 账单"
+            onPress={() => file.current?.click()}
           >
             <Upload className="!w-3.5 !h-3.5" /> <span>导入账单</span>
-          </button>
-          <input
+          </Button>
+          <FieldInput
             hidden
             ref={file}
             type="file"
@@ -551,13 +569,13 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
           <section className="networth-card">
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium text-blue-100">{t('Net Worth (CNY)', '净资产（元）')}</span>
-              <button
+              <Action
                 className="text-blue-100 hover:bg-white/15 hover:text-white p-1.5 rounded-lg"
                 title={hideAmount ? t('Show balances', '显示金额') : t('Mask balances', '隐藏金额')}
                 onClick={() => setHideAmount((v) => !v)}
               >
                 {hideAmount ? <EyeOff className="!w-4 !h-4" /> : <Eye className="!w-4 !h-4" />}
-              </button>
+              </Action>
             </div>
             <div className="text-[36px] leading-[44px] font-bold tracking-tight tabular-nums my-2">
               {maskAmt(netWorth)}
@@ -577,18 +595,18 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
               负债率　{totalAssets > 0 && !hideAmount ? ((100 * totalLiabilities) / totalAssets).toFixed(2) + '%' : '—'}
             </div>
             <div className="flex gap-2 mt-4">
-              <button
+              <Action
                 className="flex-1 py-1.5 px-3 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
                 onClick={() => openRecord('transfer')}
               >
                 <ArrowLeftRight className="!w-3.5 !h-3.5" /> {t('Transfer', '账户转账')}
-              </button>
-              <button
+              </Action>
+              <Button variant="primary"
                 className="flex-1 py-1.5 px-3 rounded-lg bg-white text-[#1D4ED8] hover:bg-blue-50 text-xs font-semibold inline-flex items-center justify-center gap-1.5"
-                onClick={() => open('addAccount')}
+                onPress={() => open('addAccount')}
               >
                 <Plus className="!w-3.5 !h-3.5" /> {t('Add asset', '添加资产 / 账户')}
-              </button>
+              </Button>
             </div>
           </section>
 
@@ -622,6 +640,8 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                         return (
                           <div
                             key={acc.id}
+                            id={'account-' + acc.id}
+                            style={acc.id === linkedAccount ? { background: 'var(--atrium-accent-soft)', boxShadow: 'inset 3px 0 var(--atrium-accent)' } : undefined}
                             className={`acc-row ${active ? 'active' : ''}`}
                             onClick={() => {
                               setAccountFilter(acc.id)
@@ -645,7 +665,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                                 {acc.isLiability ? '−' : ''}
                                 {maskAmt(Number(acc.balance))}
                               </span>
-                              <button
+                              <Action
                                 title="Calibrate balance"
                                 className="p-1 text-[var(--muted)]"
                                 onClick={(e) => {
@@ -655,8 +675,8 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                                 }}
                               >
                                 <SlidersHorizontal className="!w-3.5 !h-3.5" />
-                              </button>
-                              <button
+                              </Action>
+                              <Action
                                 title="Delete account"
                                 className="p-1 text-[var(--muted)]"
                                 onClick={(e) => {
@@ -670,7 +690,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                                 }}
                               >
                                 <Trash2 className="!w-3.5 !h-3.5" />
-                              </button>
+                              </Action>
                             </div>
                           </div>
                         )
@@ -691,18 +711,18 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
             <div className="qj-hero-content">
               <div className="qj-hero-top">
                 <div className="flex items-center gap-2">
-                  <button type="button" className="qj-month-btn" aria-label="上个月" onClick={() => moveMonth(-1)}>
+                  <Button variant="ghost" isIconOnly size="sm" type="button" className="qj-month-btn" aria-label="上个月" onPress={() => moveMonth(-1)}>
                     ‹
-                  </button>
+                  </Button>
                   <span className="qj-month-title">
                     {year} 年 {String(m).padStart(2, '0')} 月
                   </span>
-                  <button type="button" className="qj-month-btn" aria-label="下个月" onClick={() => moveMonth(1)}>
+                  <Button variant="ghost" isIconOnly size="sm" type="button" className="qj-month-btn" aria-label="下个月" onPress={() => moveMonth(1)}>
                     ›
-                  </button>
+                  </Button>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button
+                  <Action
                     type="button"
                     className={`qj-hero-ghost ${prefs.heroBlur ? 'active' : ''}`}
                     title="切换背景毛玻璃模糊效果"
@@ -714,39 +734,42 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                   >
                     <SlidersHorizontal className="!w-3.5 !h-3.5" />
                     <span>{prefs.heroBlur ? '毛玻璃' : '清晰'}</span>
-                  </button>
-                  <button type="button" className="qj-hero-ghost" onClick={() => openRecord('transfer')}>
+                  </Action>
+                  <Action type="button" className="qj-hero-ghost" onClick={() => openRecord('transfer')}>
                     <ArrowLeftRight className="!w-3.5 !h-3.5" /> 转账
-                  </button>
-                  <button
+                  </Action>
+                  <Action
                     type="button"
                     className="qj-hero-ghost"
                     title={hideAmount ? '显示金额' : '隐藏金额'}
                     onClick={() => setHideAmount((v) => !v)}
                   >
                     {hideAmount ? <EyeOff className="!w-4 !h-4" /> : <Eye className="!w-4 !h-4" />}
-                  </button>
+                  </Action>
                 </div>
               </div>
               <div className="qj-hero-metrics">
                 <div>
                   <small>本月支出</small>
-                  <strong className="tabular-nums">{price(monthExpense)}</strong>
+                  <strong className="tabular-nums">{maskAmt(monthExpense)}</strong>
+                  {trend('每日支出', plotted.map((d) => d.spent))}
                 </div>
                 <div>
                   <small>本月收入</small>
-                  <strong className="tabular-nums">{price(monthIncome)}</strong>
+                  <strong className="tabular-nums">{maskAmt(monthIncome)}</strong>
+                  {trend('每日收入', plotted.map((d) => d.earned))}
                 </div>
                 <div>
                   <small>本月结余</small>
-                  <strong className="tabular-nums">{price(monthIncome - monthExpense)}</strong>
+                  <strong className="tabular-nums">{maskAmt(monthIncome - monthExpense)}</strong>
+                  {trend('每日净收支', plotted.map((d) => d.earned - d.spent))}
                 </div>
               </div>
               {totalBudgetRow && !prefs.noBudget && (
-                <button type="button" className="qj-budget-strip" onClick={() => setTab('budget')}>
+                <Action type="button" className="qj-budget-strip" onClick={() => setTab('budget')}>
                   <div className="flex items-center justify-between text-xs mb-1.5">
                     <span>
-                      月预算 {price(cap)} · {spent > cap ? `已超支 ${price(spent - cap)}` : `剩余 ${price(cap - spent)}`}
+                      月预算 {maskAmt(cap)} · {spent > cap ? `已超支 ${maskAmt(spent - cap)}` : `剩余 ${maskAmt(cap - spent)}`}
                     </span>
                     <span className="tabular-nums opacity-90">
                       {cap > 0 ? Math.min(100, Math.round((spent / cap) * 100)) : 0}% ›
@@ -758,7 +781,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                       style={{ width: `${cap > 0 ? Math.min(100, (spent / cap) * 100) : 0}%` }}
                     />
                   </div>
-                </button>
+                </Action>
               )}
             </div>
           </section>
@@ -770,7 +793,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                 <h2>每日收支</h2>
                 <div className="book-bars">
                   {daily.map(({ date, earned, spent }, i) => (
-                    <button
+                    <Action
                       key={date}
                       title={date + ' 支出 ' + price(spent) + ' 收入 ' + price(earned)}
                       aria-pressed={day === date}
@@ -779,7 +802,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                       <i style={{ height: spent ? Math.max(2, (spent / peak) * 100) + '%' : 0 }} />
                       <i style={{ height: earned ? Math.max(2, (earned / peak) * 100) + '%' : 0 }} />
                       <span>{i % 2 === 0 ? i + 1 : ''}</span>
-                    </button>
+                    </Action>
                   ))}
                 </div>
               </section>
@@ -789,7 +812,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                 <h2>分类</h2>
                 <div className="seg-tabs">
                   {(['expense', 'income'] as const).map((k) => (
-                    <button
+                    <Action
                       key={k}
                       aria-pressed={kind === k}
                       onClick={() => {
@@ -798,7 +821,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                       }}
                     >
                       {k === 'expense' ? '支出' : '收入'}
-                    </button>
+                    </Action>
                   ))}
                 </div>
               </div>
@@ -861,7 +884,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                   </div>
                   <div className="book-legend">
                     {slices.map(({ name, value }, i) => (
-                      <button
+                      <Action
                         key={name}
                         aria-pressed={category === name}
                         onClick={() => filter(category === name ? '' : name)}
@@ -870,7 +893,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                         <span>{name}</span>
                         <small>{((value / total) * 100).toFixed(1)}%</small>
                         <b>{price(value)}</b>
-                      </button>
+                      </Action>
                     ))}
                   </div>
                 </div>
@@ -879,9 +902,9 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
               )}
             </section>
             {totalBudgetRow && !prefs.noBudget && (
-              <button className="outlineBtn" onClick={() => setTab('budget')}>
+              <Button variant="outline" className="outlineBtn" onPress={() => setTab('budget')}>
                 预算{spent > cap ? '超支' : '剩余'} {price(Math.abs(cap - spent))}　›
-              </button>
+              </Button>
             )}
           </div>
           <div className="book-stack">
@@ -893,13 +916,13 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                   </h2>
                   <div className="flex items-center gap-3">
                     {day && (
-                      <button type="button" className="text-xs text-[#2563EB]" onClick={() => pick('')}>
+                      <Action type="button" className="text-xs text-[#2563EB]" onClick={() => pick('')}>
                         查看整月
-                      </button>
+                      </Action>
                     )}
-                    <button type="button" className="text-xs text-[var(--muted)]" onClick={() => setShowCalendar(false)}>
+                    <Action type="button" className="text-xs text-[var(--muted)]" onClick={() => setShowCalendar(false)}>
                       收起
-                    </button>
+                    </Action>
                   </div>
                 </div>
                 <div className="book-calendar">
@@ -907,7 +930,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                     <span key={x}>{x}</span>
                   ))}
                   {daily.map(({ date, spent, earned }, i) => (
-                    <button
+                    <Action
                       key={date}
                       aria-label={date}
                       aria-pressed={day === date}
@@ -918,7 +941,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                       {i + 1}
                       {spent > 0 && <small style={{ color: 'var(--out)' }}>−{spent.toFixed(2)}</small>}
                       {earned > 0 && <small style={{ color: 'var(--in)' }}>+{earned.toFixed(2)}</small>}
-                    </button>
+                    </Action>
                   ))}
                 </div>
               </section>
@@ -934,25 +957,25 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                       ['transfer', '转账'],
                     ] as const
                   ).map(([k, lbl]) => (
-                    <button
+                    <Action
                       key={k}
                       type="button"
                       className={typeFilter === k ? 'active' : ''}
                       onClick={() => setTypeFilter(k)}
                     >
                       {lbl}
-                    </button>
+                    </Action>
                   ))}
                 </div>
                 <div className="flex items-center gap-2 flex-1 min-w-[180px]">
-                  <input
+                  <FieldInput
                     type="search"
                     className="qj-search-input"
                     placeholder="搜索分类、备注、账户或金额"
                     value={query}
                     onChange={(e) => search(e.target.value)}
                   />
-                  <button
+                  <Action
                     type="button"
                     className={`qj-subtle-btn ${showCalendar ? 'active' : ''}`}
                     title="显示/隐藏日历"
@@ -960,24 +983,24 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                   >
                     <CalendarDays className="!w-3.5 !h-3.5" />
                     <span>日历</span>
-                  </button>
+                  </Action>
                 </div>
                 {(selectedAccObj || category || day) && (
                   <div className="flex items-center gap-1.5 flex-wrap w-full">
                     {day && (
-                      <button type="button" className="qj-active-tag" onClick={() => pick('')}>
+                      <Action type="button" className="qj-active-tag" onClick={() => pick('')}>
                         {day} ×
-                      </button>
+                      </Action>
                     )}
                     {selectedAccObj && (
-                      <button type="button" className="qj-active-tag" onClick={() => setAccountFilter(null)}>
+                      <Action type="button" className="qj-active-tag" onClick={() => setAccountFilter(null)}>
                         {selectedAccObj.name} ×
-                      </button>
+                      </Action>
                     )}
                     {category && (
-                      <button type="button" className="qj-active-tag" onClick={() => filter('')}>
+                      <Action type="button" className="qj-active-tag" onClick={() => filter('')}>
                         {category} ×
-                      </button>
+                      </Action>
                     )}
                   </div>
                 )}
@@ -1031,7 +1054,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                               <strong className="tabular-nums text-sm text-[var(--accent)]">
                                 {price(item.amount)}
                               </strong>
-                              <button
+                              <Action
                                 title="撤销转账"
                                 className="p-1 text-[var(--muted)]"
                                 onClick={() =>
@@ -1043,7 +1066,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                                 }
                               >
                                 <Trash2 className="!w-3.5 !h-3.5" />
-                              </button>
+                              </Action>
                             </div>
                           ) : (
                             <div
@@ -1078,7 +1101,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                                 {item.type === 'income' ? '+' : '−'}
                                 {price(item.amount)}
                               </strong>
-                              <button
+                              <Action
                                 title="删除账单"
                                 className="p-1 text-[var(--muted)]"
                                 onClick={(e) => {
@@ -1091,7 +1114,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                                 }}
                               >
                                 <Trash2 className="!w-3.5 !h-3.5" />
-                              </button>
+                              </Action>
                             </div>
                           )
                         })}
@@ -1112,7 +1135,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
               <h2>{kind === 'expense' ? '支出分类排行' : '收入分类排行'}</h2>
               <div className="qj-filter-pills">
                 {(['expense', 'income'] as const).map((k) => (
-                  <button
+                  <Action
                     key={k}
                     type="button"
                     className={kind === k ? 'active' : ''}
@@ -1122,7 +1145,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                     }}
                   >
                     {k === 'expense' ? '支出' : '收入'}
-                  </button>
+                  </Action>
                 ))}
               </div>
             </div>
@@ -1134,7 +1157,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                   const pct = total > 0 ? (value / total) * 100 : 0
                   const count = (kind === 'expense' ? out : ins).filter((r) => r.category === name).length
                   return (
-                    <button
+                    <Action
                       key={name}
                       type="button"
                       className="qj-rank-row"
@@ -1164,7 +1187,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                           />
                         </div>
                       </div>
-                    </button>
+                    </Action>
                   )
                 })}
               </div>
@@ -1191,7 +1214,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                 <small key={d}>{d}</small>
               ))}
               {daily.map(({ date, items, spent }, i) => (
-                <button
+                <Action
                   key={date}
                   data-tone={date > today ? 'future' : !spent ? 0 : Math.ceil(Math.sqrt(spent / max) * 4)}
                   aria-current={today === date ? 'date' : undefined}
@@ -1202,7 +1225,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                   onClick={() => open(date)}
                 >
                   {i + 1}
-                </button>
+                </Action>
               ))}
             </div>
             <small className="heatKey">
@@ -1226,14 +1249,14 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                 ['done', '已结清'],
                 ['all', '全部'],
               ].map(([k, v]) => (
-                <button key={k} aria-pressed={status === k} onClick={() => setStatus(k)}>
+                <Action key={k} aria-pressed={status === k} onClick={() => setStatus(k)}>
                   {v}
-                </button>
+                </Action>
               ))}
             </div>
           </h2>
           <div className="flex justify-between items-center my-4">
-            <input
+            <FieldInput
               type="search"
               placeholder="搜索报销、联系人或金额"
               value={claimQuery}
@@ -1247,11 +1270,11 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
             {!claims.length && <small>暂无记录</small>}
             {claims.map((r) => (
               <div key={r.id}>
-                <button onClick={() => open(r.date)}>
+                <Action onClick={() => open(r.date)}>
                   {[friends.find((f) => f.id === r.friendId)?.name, r.notes || r.category].filter(Boolean).join(' · ')}
-                </button>
+                </Action>
                 <time>{r.date.slice(5).replace('-', '.')}</time>
-                <button
+                <Action
                   className="status"
                   disabled={busy}
                   onClick={() =>
@@ -1269,7 +1292,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                   }
                 >
                   {statuses[r.settlementStatus]}
-                </button>
+                </Action>
                 <b>{money(r.amount)}</b>
               </div>
             ))}
@@ -1280,9 +1303,9 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
         <section>
           <h2 className="flex items-center justify-between">
             {t('Monthly Budget', '月度预算')}
-            <button className="outlineBtn text-sm" onClick={() => open('budget')}>
+            <Button variant="outline" className="outlineBtn text-sm" onPress={() => open('budget')}>
               {t('Edit Budget', '调整预算')}
-            </button>
+            </Button>
           </h2>
           <div className="budgetBars">
             <div>
@@ -1330,7 +1353,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
             ([key, label]) => (
               <label key={key}>
                 {label}
-                <input
+                <FieldInput
                   type="checkbox"
                   checked={!!prefs[key]}
                   onChange={(e) => {
@@ -1371,30 +1394,30 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
           >
             <label className="wide">
               名称
-              <input name="name" required autoFocus placeholder="例如 招行储蓄卡、笔记本电脑" />
+              <FieldInput name="name" required autoFocus placeholder="例如 招行储蓄卡、笔记本电脑" />
             </label>
             <label>
               分类
-              <select name="category" defaultValue="资金账户">
+              <Picker aria-label="资产分类" name="category" defaultValue="资金账户">
                 {ACCOUNT_GROUPS.map((g) => (
                   <option key={g.key} value={g.match.at(-1)}>
                     {g.match.at(-1)}
                   </option>
                 ))}
-              </select>
+              </Picker>
             </label>
             <label>
               当前估值 / 余额 / 负债（元）
-              <input name="balance" type="number" step="0.01" defaultValue="0" required />
+              <FieldInput name="balance" type="number" step="0.01" defaultValue="0" required />
             </label>
             <IconPicker />
             <label className="wide">
               备注（选填）
-              <input name="note" placeholder="例如 尾号 6812，每月 10 日还款" />
+              <FieldInput name="note" placeholder="例如 尾号 6812，每月 10 日还款" />
             </label>
-            <button className="primary wide" disabled={busy}>
+            <Button variant="primary" type="submit" className="primary wide" isDisabled={busy}>
               保存
-            </button>
+            </Button>
           </form>
         </Modal>
       )}
@@ -1416,7 +1439,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
             <IconPicker initial={calibrateTarget.icon} />
             <label>
               估值或余额（元）
-              <input
+              <FieldInput
                 name="balance"
                 type="number"
                 step="0.01"
@@ -1425,9 +1448,9 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                 defaultValue={calibrateTarget.balance}
               />
             </label>
-            <button className="primary" disabled={busy}>
+            <Button variant="primary" type="submit" className="primary" isDisabled={busy}>
               确认保存
-            </button>
+            </Button>
           </form>
         </Modal>
       )}
@@ -1472,12 +1495,12 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
             {categories.map((c) => (
               <label key={c}>
                 {c === 'Total Budget' ? '总预算' : c}
-                <input type="number" min="0" step=".01" name={c} defaultValue={limit(c)?.amount} placeholder="不限" />
+                <FieldInput type="number" min="0" step=".01" name={c} defaultValue={limit(c)?.amount} placeholder="不限" />
               </label>
             ))}
-            <button disabled={busy} className="primary wide">
+            <Button variant="primary" type="submit" isDisabled={busy} className="primary wide">
               保存预算
-            </button>
+            </Button>
           </form>
         </Modal>
       ) : modal === 'record' ? (
@@ -1513,7 +1536,7 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                     {r.type === 'income' ? '+' : '−'}
                     {money(r.amount)}
                   </b>
-                  <button
+                  <Action
                     disabled={busy}
                     onClick={() =>
                       confirm('确认删除这笔账单？') &&
@@ -1524,22 +1547,22 @@ export default function FinancePage({ refresh }: { refresh: () => void }) {
                     }
                   >
                     Delete
-                  </button>
+                  </Action>
                 </div>
               ))}
             </div>
           </Modal>
         )
       )}
-      <button
+      <Button variant="primary"
         type="button"
         className="qj-fab"
         aria-label="记一笔"
-        onClick={() => openRecord('expense')}
+        onPress={() => openRecord('expense')}
       >
         <Plus className="!w-5 !h-5" />
         <span>记一笔</span>
-      </button>
+      </Button>
     </>
   )
 }

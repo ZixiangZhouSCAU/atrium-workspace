@@ -1,19 +1,24 @@
 /* ==========================================================================
-   Atrium Design System Tokens — Lark / Feishu Clean Desktop Aesthetic
+   Atrium Design System Tokens — Porcelain & Slate
    ========================================================================== */
 :root {
-  /* Neutral Lark Palette */
-  --atrium-canvas: #f5f6f7;
-  --atrium-surface: #eff0f1;
+  /* Neutral Palette */
+  --atrium-canvas: #F6F7FA;
+  --atrium-surface: #EEF1F6;
   --atrium-card: #ffffff;
-  --atrium-ink: #1f2329;
-  --atrium-muted: #646a73;
-  --atrium-line: #dee0e3;
-  --atrium-accent: #3370ff;
-  --atrium-accent-hover: #245bdb;
-  --atrium-accent-deep: #1f2329;
-  --atrium-accent-soft: #eff4ff;
-  --atrium-accent-border: #c2d4ff;
+  --atrium-ink: #0F172A;
+  --atrium-muted: #64748B;
+  --atrium-line: #E5E8EF;
+  --atrium-line: rgba(15,23,42,.08);
+  --atrium-accent: #2563EB;
+  --accent: var(--atrium-accent);
+  --atrium-accent-hover: #1D4ED8;
+  --atrium-accent-deep: #0F172A;
+  --atrium-accent-soft: #EFF6FF;
+  --atrium-accent-border: #BFDBFE;
+
+  --accent-soft: var(--atrium-accent-soft);
+  --accent-hover: var(--atrium-accent-hover);
 
   /* 8pt Spatial Scale */
   --space-1: 4px;
@@ -24,16 +29,17 @@
   --space-8: 32px;
   --space-12: 48px;
 
-  /* Crisp Lark Radii */
+  /* Crisp Radii */
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 10px;
   --radius-xl: 12px;
   --radius-pill: 999px;
 
-  /* Subtle Flat Elevation */
-  --shadow-glass-sm: 0 1px 2px rgba(31, 35, 41, 0.04);
-  --shadow-glass-md: 0 4px 12px rgba(31, 35, 41, 0.06);
+  /* Subtle Elevation */
+  --shadow-glass-sm: 0 1px 2px rgba(15,23,42,.03), 0 2px 8px rgba(15,23,42,.03);
+  --shadow-glass-md: 0 4px 12px rgba(15,23,42,.05), 0 12px 28px -8px rgba(15,23,42,.08);
+  --shadow-float: 0 12px 36px -8px rgba(15,23,42,.14), 0 2px 6px rgba(15,23,42,.05);
 }
 
 .swiss-kicker {

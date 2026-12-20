@@ -9,6 +9,7 @@ import { installCloud } from "./cloudAuth.ts"
 import { workspace, cloudMode, data, tables, rows, save, dashboard, search, adjustAccountBalance, knowledgeGraph, resetWorkspace } from './db.ts'
 import { resolvePaper } from './paperResolve.ts'
 import { ai, assistantChat, testAiConnection } from './ai.ts'
+import { checkReviews, configureReviews, resetReviews, reviewSettings } from './reviews.ts'
 
 import pkg from '../package.json' with { type: 'json' }
 
@@ -27,9 +28,33 @@ if (!cloudMode) app.use(
 
 if (cloudMode) installCloud(app, pkg.version)
 else app.get('/api/health', (_, res) => res.json({ ok: true, version: pkg.version, mode: 'local', dataDir: resolve(data) }))
-app.get('/api/dashboard', (_, res) => res.json(dashboard()))
+app.get('/api/dashboard', (_, res) => {
+  if (cloudMode) checkReviews()
+  res.json(dashboard())
+})
+app.get('/api/assistant/reviews', (_, res) => res.json(reviewSettings()))
+app.put('/api/assistant/reviews', (req, res) => {
+  res.json(configureReviews(req.body))
+  checkReviews()
+})
 app.get('/api/search', (req, res) => res.json(search(String(req.query.q ?? ''))))
 app.get('/api/knowledge-graph', (_, res) => res.json(knowledgeGraph()))
+app.get('/api/assistant/sources', (req, res) => {
+  const kind = String(req.query.kind)
+  const table = ['journal_entries', 'projects', 'papers', 'todos'].find(name => name === kind)
+  if (!table) return res.status(400).json({error: 'Invalid source'})
+  const date = table === 'papers' ? 'lastReadAt' : table === 'projects' ? 'updatedAt' : 'date'
+  const records = rows(table, `ORDER BY ${date} DESC, id DESC LIMIT 50`)
+  res.json(records.map(r => ({
+    id: r.id,
+    date: String(r[date] || '').slice(0, 10),
+    title: r.title || table,
+    excerpt: String(table === 'journal_entries' ? r.content :
+      table === 'projects' ? `${r.status} · ${r.progress}% ${r.markdown}` :
+      table === 'papers' ? `p.${r.currentPage}/${r.totalPages} ${r.thesisNote || r.method || ''}` :
+      `${r.completed ? '✓' : '○'} ${r.deadline || ''}`).slice(0, 800)
+  })))
+})
 app.post('/api/papers/resolve', async (req,res)=>res.json(await resolvePaper(req.body?.input)))
 app.post('/api/ai/test-connection', async (req, res) => res.json(await testAiConnection(req.body ?? {})))
 app.post('/api/ai/:task', async (req, res) => res.json(await ai(req.params.task, req.body ?? {})))
@@ -92,6 +117,7 @@ app.get('/api/stats', (_, res) => {
 app.post('/api/workspace/reset', (req, res) => {
   const mode = req.body?.mode === 'empty' ? 'empty' : 'demo'
   resetWorkspace(mode)
+  resetReviews()
   res.json({ ok: true, mode })
 })
 
@@ -137,6 +163,7 @@ app.post('/api/backup/import', (req, res) => {
     }
     const fkIssues = workspace().db.prepare('PRAGMA foreign_key_check').all()
     if (fkIssues.length) throw Error('Backup integrity check failed (foreign key mismatch).')
+    resetReviews()
     workspace().db.exec('COMMIT')
     if (payload.uploads && typeof payload.uploads === 'object') {
       let filesRestored = 0
@@ -475,6 +502,10 @@ if (process.env.NODE_ENV !== 'test') {
   const host = cloudMode ? process.env.HOST || '0.0.0.0' : '127.0.0.1'
   const server = app.listen(port, host)
   server.once('listening', () => {
+    if (!cloudMode) {
+      checkReviews()
+      setInterval(checkReviews, 60_000).unref()
+    }
     const address = server.address()
     if (!address || typeof address === 'string') return
     console.log('Atrium http://' + host + ':' + address.port)

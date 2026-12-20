@@ -505,7 +505,7 @@
   body:has(#cv) {
     background: white;
   }
-  body:has(#cv) :is(aside, header, dialog, .jobLeft, .stageTitle, .preview > h2, .preview > small),
+  body:has(#cv) :is(aside, header, .atrium-dialog, .jobLeft, .stageTitle, .preview > h2, .preview > small),
   main:has(#cv) > :not(.careerGrid) {
     display: none !important;
   }
@@ -538,4 +538,10 @@
 }
 .jobRow select {
   cursor: pointer;
+}
+
+@media screen and (max-width:768px){
+ .financeGrid,.careerGrid,.jobLeft{grid-template-columns:minmax(0,1fr);min-height:0;height:auto;gap:14px}
+ :is(.financeGrid,.careerGrid,.jobLeft)>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+ .stageTitle :is(input,select){min-width:0;max-width:100%}
 }

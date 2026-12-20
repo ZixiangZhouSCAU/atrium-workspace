@@ -214,6 +214,12 @@ export async function uploadFile(file: File): Promise<string> {
   return result.path
 }
 
+export class CloudConnectionError extends Error {
+  constructor() {
+    super('无法连接云端服务器，请检查服务是否已启动、服务器地址是否正确。')
+  }
+}
+
 export async function cloudAuthRequest(
   action: 'register' | 'login',
   payload: { email: string; password: string; name?: string },
@@ -221,12 +227,22 @@ export async function cloudAuthRequest(
 ): Promise<{ ok: boolean; token: string; user: CloudUser }> {
   const base = normalizeServerUrl(serverUrl)
   if (isNativeMobile() && !base) throw Error('请先输入云端服务器地址')
-  const res = await fetch(`${base}/api/cloud/${action}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...payload, deviceName: deviceLabel() }),
-  })
-  const data = await res.json().catch(() => null)
+  const body = JSON.stringify({ ...payload, deviceName: deviceLabel() })
+  let res: Response
+  let data
+  try {
+    res = await fetch(`${base}/api/cloud/${action}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+    })
+    data = await res.json().catch((error) => {
+      if (error instanceof SyntaxError) return null
+      throw error
+    })
+  } catch {
+    throw new CloudConnectionError()
+  }
   if (!res.ok || !data?.token) {
     throw Error(data?.error || (action === 'register' ? '注册失败，请检查输入信息' : '登录失败，请检查邮箱和密码'))
   }

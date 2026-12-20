@@ -1,3 +1,5 @@
+import { Picker } from '../design-system/fields'
+import { Action, FieldInput } from '../design-system/actions'
 import { useEffect, useMemo, useState } from 'react'
 import {
   X,
@@ -274,7 +276,7 @@ export default function QianjiRecordSheet({
                 ...(!isEditing ? ([['transfer', '转账']] as const) : []),
               ] as const
             ).map(([k, label]) => (
-              <button
+              <Action
                 key={k}
                 type="button"
                 className={mode === k ? 'active' : ''}
@@ -286,12 +288,12 @@ export default function QianjiRecordSheet({
                 }}
               >
                 {label}
-              </button>
+              </Action>
             ))}
           </div>
           <div className="flex items-center gap-1">
             {isEditing && editingTx && (
-              <button
+              <Action
                 type="button"
                 className="qj-icon-btn text-[#DC2626]"
                 title="删除这笔账单"
@@ -311,37 +313,37 @@ export default function QianjiRecordSheet({
                 }}
               >
                 <Trash2 className="!w-4 !h-4" />
-              </button>
+              </Action>
             )}
             {mode !== 'transfer' && (
-              <button
+              <Action
                 type="button"
                 className={`qj-icon-btn ${aiOpen ? 'active' : ''}`}
                 title="AI 一句话速记"
                 onClick={() => setAiOpen((v) => !v)}
               >
                 <Sparkles className="!w-4 !h-4" />
-              </button>
+              </Action>
             )}
-            <button type="button" className="qj-icon-btn" aria-label="关闭" onClick={onClose}>
+            <Action type="button" className="qj-icon-btn" aria-label="关闭" onClick={onClose}>
               <X className="!w-4 h-4" />
-            </button>
+            </Action>
           </div>
         </div>
 
         {/* Optional AI quick input */}
         {aiOpen && mode !== 'transfer' && (
           <div className="qj-ai-bar">
-            <input
+            <FieldInput
               value={aiText}
               onChange={(e) => setAiText(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleAiParse()}
               placeholder="说一句话自动填单，例如：昨晚微信吃火锅 86 元"
               autoFocus
             />
-            <button type="button" className="primary text-xs px-3 py-1.5" disabled={busy || !aiText.trim()} onClick={handleAiParse}>
+            <Action type="button" className="primary text-xs px-3 py-1.5" disabled={busy || !aiText.trim()} onClick={handleAiParse}>
               识别
-            </button>
+            </Action>
           </div>
         )}
 
@@ -353,7 +355,7 @@ export default function QianjiRecordSheet({
                 <Zap className="!w-3 h-3" /> 速记
               </span>
               {QUICK_TEMPLATES.map((tpl) => (
-                <button
+                <Action
                   key={tpl.label}
                   type="button"
                   className="qj-tpl-chip"
@@ -364,7 +366,7 @@ export default function QianjiRecordSheet({
                   }}
                 >
                   {tpl.label} ¥{tpl.amount}
-                </button>
+                </Action>
               ))}
             </div>
           )}
@@ -372,15 +374,15 @@ export default function QianjiRecordSheet({
             <div className="qj-transfer-box">
               <label className="qj-transfer-card">
                 <small>转出账户</small>
-                <select value={fromAccountId} onChange={(e) => setFromAccountId(Number(e.target.value))}>
+                <Picker aria-label="转出账户" value={fromAccountId} onChange={(e) => setFromAccountId(Number(e.target.value))}>
                   {liquid.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.name} ({money(Number(a.balance))})
                     </option>
                   ))}
-                </select>
+                </Picker>
               </label>
-              <button
+              <Action
                 type="button"
                 className="qj-swap-btn"
                 title="互换转出与转入账户"
@@ -390,16 +392,16 @@ export default function QianjiRecordSheet({
                 }}
               >
                 <ArrowRight className="!w-4 !h-4" />
-              </button>
+              </Action>
               <label className="qj-transfer-card">
                 <small>转入账户</small>
-                <select value={toAccountId} onChange={(e) => setToAccountId(Number(e.target.value))}>
+                <Picker aria-label="转入账户" value={toAccountId} onChange={(e) => setToAccountId(Number(e.target.value))}>
                   {liquid.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.name} ({money(Number(a.balance))})
                     </option>
                   ))}
-                </select>
+                </Picker>
               </label>
             </div>
           ) : (
@@ -408,7 +410,7 @@ export default function QianjiRecordSheet({
                 const Icon = cat.icon
                 const active = category === cat.name
                 return (
-                  <button
+                  <Action
                     key={cat.name}
                     type="button"
                     className={`qj-cat-item ${active ? 'active' : ''}`}
@@ -424,7 +426,7 @@ export default function QianjiRecordSheet({
                       <Icon className="!w-4.5 !h-4.5" />
                     </span>
                     <span className="qj-cat-name">{cat.name}</span>
-                  </button>
+                  </Action>
                 )
               })}
             </div>
@@ -436,7 +438,7 @@ export default function QianjiRecordSheet({
           {toast && <div className="qj-toast">{toast}</div>}
 
           <div className="qj-amount-row">
-            <input
+            <FieldInput
               type="text"
               className="qj-note-input"
               value={notes}
@@ -453,34 +455,34 @@ export default function QianjiRecordSheet({
             {mode !== 'transfer' && (
               <label className="qj-chip">
                 <Wallet className="!w-3.5 !h-3.5" />
-                <select value={accountId} onChange={(e) => setAccountId(Number(e.target.value))}>
+                <Picker aria-label="账户" value={accountId} onChange={(e) => setAccountId(Number(e.target.value))}>
                   {liquid.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.name}
                     </option>
                   ))}
-                </select>
+                </Picker>
               </label>
             )}
 
             <div className="qj-chip">
               <Calendar className="!w-3.5 !h-3.5" />
-              <button
+              <Action
                 type="button"
                 className={date === today ? 'font-semibold text-[#2563EB]' : ''}
                 onClick={() => setDate(today)}
               >
                 今天
-              </button>
+              </Action>
               <span className="opacity-30">|</span>
-              <button
+              <Action
                 type="button"
                 className={date === yesterday ? 'font-semibold text-[#2563EB]' : ''}
                 onClick={() => setDate(yesterday)}
               >
                 昨天
-              </button>
-              <input
+              </Action>
+              <FieldInput
                 type="date"
                 aria-label="选择日期"
                 value={date}
@@ -492,25 +494,25 @@ export default function QianjiRecordSheet({
             {mode !== 'transfer' && (
               <label className="qj-chip">
                 <Repeat className="!w-3.5 !h-3.5" />
-                <select value={splitType} onChange={(e) => setSplitType(e.target.value)}>
+                <Picker aria-label="分摊方式" value={splitType} onChange={(e) => setSplitType(e.target.value)}>
                   <option value="none">普通</option>
                   <option value="aa">AA 分摊</option>
                   <option value="reimburse">报销</option>
-                </select>
+                </Picker>
               </label>
             )}
 
             {mode !== 'transfer' && splitType !== 'none' && (
               <label className="qj-chip">
                 <Users className="!w-3.5 !h-3.5" />
-                <select value={friendId} onChange={(e) => setFriendId(e.target.value)}>
+                <Picker aria-label="好友" value={friendId} onChange={(e) => setFriendId(e.target.value)}>
                   <option value="">关联好友</option>
                   {friends.map((f) => (
                     <option key={f.id} value={f.id}>
                       {f.name}
                     </option>
                   ))}
-                </select>
+                </Picker>
               </label>
             )}
           </div>
@@ -518,53 +520,53 @@ export default function QianjiRecordSheet({
           {/* Qianji Calculator Keypad */}
           <div className="qj-keypad">
             {['7', '8', '9'].map((k) => (
-              <button key={k} type="button" onClick={() => pressKey(k)}>
+              <Action key={k} type="button" onClick={() => pressKey(k)}>
                 {k}
-              </button>
+              </Action>
             ))}
-            <button type="button" className="qj-key-op" aria-label="退格" onClick={() => pressKey('DEL')}>
+            <Action type="button" className="qj-key-op" aria-label="退格" onClick={() => pressKey('DEL')}>
               <Delete className="!w-4.5 !h-4.5" />
-            </button>
+            </Action>
 
             {['4', '5', '6'].map((k) => (
-              <button key={k} type="button" onClick={() => pressKey(k)}>
+              <Action key={k} type="button" onClick={() => pressKey(k)}>
                 {k}
-              </button>
+              </Action>
             ))}
-            <button type="button" className="qj-key-op" onClick={() => pressKey('+')}>
+            <Action type="button" className="qj-key-op" onClick={() => pressKey('+')}>
               +
-            </button>
+            </Action>
 
             {['1', '2', '3'].map((k) => (
-              <button key={k} type="button" onClick={() => pressKey(k)}>
+              <Action key={k} type="button" onClick={() => pressKey(k)}>
                 {k}
-              </button>
+              </Action>
             ))}
-            <button type="button" className="qj-key-op" onClick={() => pressKey('-')}>
+            <Action type="button" className="qj-key-op" onClick={() => pressKey('-')}>
               −
-            </button>
+            </Action>
 
             {!isEditing ? (
-              <button
+              <Action
                 type="button"
                 className="qj-key-again"
                 disabled={busy}
                 onClick={() => (needEquals ? pressKey('=') : void handleSave(true))}
               >
                 再记一笔
-              </button>
+              </Action>
             ) : (
-              <button type="button" className="qj-key-op" onClick={() => setExpr('')}>
+              <Action type="button" className="qj-key-op" onClick={() => setExpr('')}>
                 清零
-              </button>
+              </Action>
             )}
-            <button type="button" onClick={() => pressKey('0')}>
+            <Action type="button" onClick={() => pressKey('0')}>
               0
-            </button>
-            <button type="button" onClick={() => pressKey('.')}>
+            </Action>
+            <Action type="button" onClick={() => pressKey('.')}>
               .
-            </button>
-            <button
+            </Action>
+            <Action
               type="button"
               className="qj-key-done"
               style={{ background: accentColor }}
@@ -572,7 +574,7 @@ export default function QianjiRecordSheet({
               onClick={() => (needEquals ? pressKey('=') : void handleSave(false))}
             >
               {needEquals ? '=' : busy ? '…' : <span className="inline-flex items-center gap-1"><Check className="!w-4 !h-4" />完成</span>}
-            </button>
+            </Action>
           </div>
         </div>
       </div>

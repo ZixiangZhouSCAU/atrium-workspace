@@ -1,0 +1,23 @@
+.workspace-project-form :is(input, select) {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+  border-radius: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+}
+.workspace-project-form > div,
+.workspace-project-form button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+.workspace-project-form .primary {
+  margin-left: auto;
+}
+.workspace-project-form button[type='button'],
+.workspace-project-form [role='alert'] {
+  color: #b42318;
+}
