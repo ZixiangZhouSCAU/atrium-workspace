@@ -1,19 +1,21 @@
-import { useState } from 'react'
+import { Action, FieldInput } from '../design-system/actions'
+import { Button } from '@heroui/react'
+import { useEffect, useRef, useState } from 'react'
 import {
-  Lock,
+  Eye,
+  EyeOff,
+  LoaderCircle,
   ArrowRight,
-  ShieldCheck,
   Cloud,
   Laptop,
   Server,
   CheckCircle2,
   AlertCircle,
-  UserPlus,
-  LogIn,
 } from 'lucide-react'
 import {
   api,
   cloudAuthRequest,
+  CloudConnectionError,
   DEFAULT_CLOUD_SERVER,
   getConnection,
   isNativeMobile,
@@ -25,7 +27,6 @@ import {
 import { useI18n } from '../i18n'
 
 export default function AuthGate({
-  userName,
   email,
   hasPasscode,
   cloudHost = false,
@@ -50,7 +51,10 @@ export default function AuthGate({
   const [cloudTab, setCloudTab] = useState<'login' | 'register'>('login')
   const [serverUrl, setServerUrl] = useState(saved.serverUrl || DEFAULT_CLOUD_SERVER)
   const [showServerConfig, setShowServerConfig] = useState(false)
-  const [probeState, setProbeState] = useState<{ ok: boolean; text: string } | null>(null)
+  const [probeState, setProbeState] = useState<{
+    ok: boolean
+    text: string
+  } | null>(null)
   const [probing, setProbing] = useState(false)
 
   // Cloud form fields
@@ -60,7 +64,7 @@ export default function AuthGate({
   const [confirmPassword, setConfirmPassword] = useState('')
 
   // Local unlock fields
-  const [localEmail, setLocalEmail] = useState(email || '')
+  const [localEmail, setLocalEmail] = useState(email?.includes('@') ? email : '')
   const [passcode, setPasscode] = useState('')
 
   const [err, setErr] = useState('')
@@ -91,7 +95,10 @@ export default function AuthGate({
           })
         }
       } else {
-        setProbeState({ ok: false, text: res.error || t('Connection failed', '连接失败') })
+        setProbeState({
+          ok: false,
+          text: res.error || t('Connection failed', '连接失败'),
+        })
       }
     } finally {
       setProbing(false)
@@ -103,7 +110,13 @@ export default function AuthGate({
     setErr('')
     const targetServer = cloudHost && !serverUrl.trim() ? '' : normalizeServerUrl(serverUrl)
     if (!cloudHost && !targetServer) {
-      setErr(t('Please enter your cloud server URL (e.g. http://IP:3001).', '请先填写云端服务器地址（例如 http://你的IP:3001）。'))
+      setShowServerConfig(true)
+      setErr(
+        t(
+          'Please enter your cloud server URL (e.g. http://IP:3001).',
+          '请先填写云端服务器地址（例如 http://你的IP:3001）。',
+        ),
+      )
       return
     }
     if (cloudTab === 'register' && cloudPassword !== confirmPassword) {
@@ -127,7 +140,20 @@ export default function AuthGate({
       )
       onUnlock()
     } catch (error) {
-      setErr(error instanceof Error ? error.message : t('Authentication failed.', '登录或注册失败，请检查网络与信息。'))
+      if (error instanceof CloudConnectionError) {
+        setShowServerConfig(true)
+        setProbeState(null)
+        setErr(
+          t('Cannot reach the cloud server. Check the server address and make sure the service is running.', error.message) +
+            (allowLocal ? t(' You can also work offline.', '也可切换至本地离线模式。') : ''),
+        )
+        return
+      }
+      setErr(
+        error instanceof Error
+          ? error.message
+          : t('Authentication failed.', '登录或注册失败，请检查网络与信息。'),
+      )
     } finally {
       setBusy(false)
     }
@@ -145,289 +171,191 @@ export default function AuthGate({
       })
       if (res.ok) onUnlock()
     } catch (error) {
-      setErr(error instanceof Error ? error.message : t('Unable to sign in.', '解锁失败，请检查本地访问密码。'))
+      setErr(
+        error instanceof Error
+          ? error.message
+          : t('Unable to sign in.', '解锁失败，请检查本地访问密码。'),
+      )
     } finally {
       setBusy(false)
     }
   }
 
+  const cloud = mode === 'cloud'
+  const register = cloud && cloudTab === 'register'
+  const [visible, setVisible] = useState(false)
+  const form = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    setVisible(false)
+    const fields = Array.from(form.current?.querySelectorAll('input') ?? [])
+    fields.find((field) => !field.value)?.focus()
+  }, [mode, cloudTab, hasPasscode])
+
   return (
     <div className="auth-overlay">
       <div className="auth-card">
-        <div className="flex items-center gap-3">
-          <img src="/icon.png" alt="Atrium" className="w-11 h-11 rounded-xl shadow-md" />
-          <div className="min-w-0 flex-1">
-            <h1 className="font-serif-formal text-2xl font-bold leading-tight">Atrium</h1>
-            <small>{t('Personal Academic & Career Workspace', '个人学术与生涯数字工作台')}</small>
-          </div>
+        <div className="auth-brand">
+          <img src="/icon.png" alt="" />
+          Atrium
         </div>
-
-        {allowLocal && (
-          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[var(--canvas)] border border-[var(--line)]">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('cloud')
-                setErr('')
-              }}
-              className={`px-3 py-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition ${
-                mode === 'cloud'
-                  ? 'bg-white text-[#2563EB] shadow-sm border border-[var(--line)]'
-                  : 'text-[var(--muted)] hover:text-[var(--ink)]'
-              }`}
-            >
-              <Cloud className="!w-3.5 !h-3.5" />
-              <span>{t('Cloud Sync Account', '云端账号（多端互通）')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('local')
-                setErr('')
-              }}
-              className={`px-3 py-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition ${
-                mode === 'local'
-                  ? 'bg-white text-[#2563EB] shadow-sm border border-[var(--line)]'
-                  : 'text-[var(--muted)] hover:text-[var(--ink)]'
-              }`}
-            >
-              <Laptop className="!w-3.5 !h-3.5" />
-              <span>{t('Local Offline Mode', '本地单机模式')}</span>
-            </button>
-          </div>
-        )}
-
-        {mode === 'cloud' ? (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="inline-flex rounded-lg bg-[var(--canvas)] p-0.5 border border-[var(--line)]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCloudTab('login')
-                    setErr('')
-                  }}
-                  className={`px-3 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1 ${
-                    cloudTab === 'login' ? 'bg-white text-[var(--ink)] shadow-sm' : 'text-[var(--muted)]'
-                  }`}
-                >
-                  <LogIn className="!w-3.5 !h-3.5" />
-                  <span>{t('Sign In', '登录')}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCloudTab('register')
-                    setErr('')
-                  }}
-                  className={`px-3 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1 ${
-                    cloudTab === 'register' ? 'bg-white text-[var(--ink)] shadow-sm' : 'text-[var(--muted)]'
-                  }`}
-                >
-                  <UserPlus className="!w-3.5 !h-3.5" />
-                  <span>{t('Register', '注册新账号')}</span>
-                </button>
-              </div>
-              <small className="text-[11px] text-[var(--muted)]">
-                {t('Desktop & Mobile Sync', '电脑与手机实时互通')}
-              </small>
-            </div>
-
-            {!cloudHost && (
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs text-[var(--muted)]">
-                  <span className="inline-flex items-center gap-1">
-                    <Server className="!w-3.5 !h-3.5 text-[#2563EB]" />
-                    官方云服务器已自动配置
-                  </span>
-                  <button
-                    type="button"
-                    className="text-xs text-[#2563EB] hover:underline bg-transparent border-0 p-0"
-                    onClick={() => setShowServerConfig((v) => !v)}
-                  >
-                    {showServerConfig ? '收起' : '自定义服务器'}
-                  </button>
-                </div>
-                {showServerConfig && (
-                  <div className="flex gap-1.5">
-                    <input
-                      type="text"
-                      value={serverUrl}
-                      onChange={(e) => {
-                        setServerUrl(e.target.value)
-                        setProbeState(null)
-                      }}
-                      placeholder={DEFAULT_CLOUD_SERVER}
-                      className="flex-1 min-w-0 px-3 py-2 text-xs font-mono rounded-xl bg-[#f5f6f8] text-[var(--ink)] outline-none border-0"
-                    />
-                    <button
-                      type="button"
-                      disabled={probing}
-                      onClick={handleProbe}
-                      className="text-xs px-3 py-2 rounded-xl bg-[#eff6ff] text-[#2563EB] font-medium whitespace-nowrap border-0"
-                    >
-                      {probing ? '检测中…' : '测试连通'}
-                    </button>
-                  </div>
-                )}
-                {probeState && (
-                  <div
-                    className={`text-xs flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg ${
-                      probeState.ok
-                        ? 'bg-[#EFF6FF] text-[#1E40AF]'
-                        : 'bg-red-50 text-red-700'
-                    }`}
-                  >
-                    {probeState.ok ? (
-                      <CheckCircle2 className="!w-3.5 !h-3.5 flex-none" />
-                    ) : (
-                      <AlertCircle className="!w-3.5 !h-3.5 flex-none" />
-                    )}
-                    <span className="truncate">{probeState.text}</span>
-                  </div>
-                )}
-              </div>
-            )}
-
-            <form onSubmit={submitCloud} className="space-y-2.5">
-              {cloudTab === 'register' && (
-                <label className="block text-xs text-[var(--muted)]">
-                  {t('Display Name', '昵称')}
-                  <input
-                    type="text"
-                    value={cloudName}
-                    onChange={(e) => setCloudName(e.target.value)}
-                    placeholder={t('Your name', '请输入你的称呼')}
-                    className="mt-1 w-full px-3 py-2 text-sm border border-[var(--line)] rounded-xl bg-white/90 text-[var(--ink)] focus:border-[#2563EB] outline-none"
-                  />
-                </label>
-              )}
-              <label className="block text-xs text-[var(--muted)]">
-                {t('Email', '邮箱地址')}
-                <input
-                  type="email"
-                  required
-                  value={cloudEmail}
-                  onChange={(e) => setCloudEmail(e.target.value)}
-                  placeholder="name@example.com"
-                  className="mt-1 w-full px-3 py-2 text-sm border border-[var(--line)] rounded-xl bg-white/90 text-[var(--ink)] focus:border-[#2563EB] outline-none"
-                />
-              </label>
-              <label className="block text-xs text-[var(--muted)]">
-                {t('Password (min 6 characters)', '密码（至少 6 位）')}
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={cloudPassword}
-                  onChange={(e) => setCloudPassword(e.target.value)}
-                  placeholder={t('Enter password…', '请输入密码…')}
-                  className="mt-1 w-full px-3 py-2 text-sm border border-[var(--line)] rounded-xl bg-white/90 text-[var(--ink)] focus:border-[#2563EB] outline-none"
-                />
-              </label>
-              {cloudTab === 'register' && (
-                <label className="block text-xs text-[var(--muted)]">
-                  {t('Confirm Password', '确认密码')}
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder={t('Re-enter password…', '请再次输入密码…')}
-                    className="mt-1 w-full px-3 py-2 text-sm border border-[var(--line)] rounded-xl bg-white/90 text-[var(--ink)] focus:border-[#2563EB] outline-none"
-                  />
-                </label>
-              )}
-
-              {err && <div className="text-xs text-[#DC2626] font-medium">{err}</div>}
-
-              <button
-                type="submit"
-                disabled={busy}
-                className="primary w-full inline-flex items-center justify-center gap-2 text-sm py-2.5"
-              >
-                <span>
-                  {busy
-                    ? t('Please wait…', '处理中…')
-                    : cloudTab === 'register'
-                      ? t('Create Account & Sync', '注册并进入云端工作台')
-                      : t('Sign In to Cloud Workspace', '登录云端工作台')}
-                </span>
-                <ArrowRight className="!w-4 !h-4" />
-              </button>
-            </form>
-          </div>
-        ) : (
-          <div className="space-y-3">
+        <h1>
+          {register
+            ? t('Create cloud account', '创建云端账号')
+            : cloud
+              ? t('Sign in to Atrium', '登录工作台')
+              : t('Unlock local workspace', '解锁本地工作台')}
+        </h1>
+        <form ref={form} onSubmit={cloud ? submitCloud : submitLocal}>
+          {register && (
+            <label>
+              {t('Display name', '昵称')}
+              <FieldInput
+                autoComplete="nickname"
+                value={cloudName}
+                onChange={(e) => setCloudName(e.target.value)}
+              />
+            </label>
+          )}
+          <label>
+            {cloud ? t('Email', '邮箱') : t('Local email', '本地邮箱')}
+            <FieldInput
+              type={cloud ? 'email' : 'text'}
+              required={cloud}
+              autoComplete="username"
+              placeholder="name@example.com"
+              value={cloud ? cloudEmail : localEmail}
+              onChange={(e) => (cloud ? setCloudEmail : setLocalEmail)(e.target.value)}
+            />
+          </label>
+          {(cloud || hasPasscode) && (
             <div>
-              <h2 className="font-serif-formal text-lg font-bold !justify-start gap-2">
-                <Lock className="!w-4 h-4 text-[#2563EB]" />
-                <span>
-                  {hasPasscode
-                    ? t(`Welcome back, ${userName}`, `欢迎回来，${userName}`)
-                    : t('Sign in to your local workspace', '进入你的本地单机工作台')}
-                </span>
-              </h2>
-              <small className="block mt-1">
-                {hasPasscode
-                  ? t('Enter your workspace passcode to unlock local encrypted records.', '输入本地访问密码以解锁你的数据。')
-                  : t('All data stays 100% local on this computer. Switch to Cloud tab anytime for phone sync.', '数据仅保存在本机电脑中；随时可切至「云端账号」与手机实时互通。')}
-              </small>
-            </div>
-
-            <form onSubmit={submitLocal} className="space-y-3">
-              <label className="block text-xs text-[var(--muted)]">
-                {t('Workspace Account Email', '本地工作台邮箱')}
-                <input
-                  type="email"
-                  value={localEmail}
-                  onChange={(e) => setLocalEmail(e.target.value)}
-                  placeholder="name@university.edu"
-                  className="mt-1 w-full px-3 py-2 text-sm border border-[var(--line)] rounded-xl bg-white/90 text-[var(--ink)] focus:border-[#2563EB] outline-none"
-                />
+              <label htmlFor="auth-password">
+                {cloud ? t('Password', '密码') : t('Passcode', '访问密码')}
               </label>
-              {hasPasscode && (
-                <label className="block text-xs text-[var(--muted)]">
-                  {t('Workspace Passcode', '访问密码')}
-                  <input
-                    type="password"
-                    autoFocus
-                    required
-                    value={passcode}
-                    onChange={(e) => setPasscode(e.target.value)}
-                    placeholder={t('Enter passcode…', '输入访问密码…')}
-                    className="mt-1 w-full px-3 py-2 text-sm border border-[var(--line)] rounded-xl bg-white/90 text-[var(--ink)] focus:border-[#2563EB] outline-none"
-                  />
-                </label>
-              )}
-              {err && <div className="text-xs text-[#DC2626] font-medium">{err}</div>}
-              <button
-                type="submit"
-                disabled={busy}
-                className="primary w-full inline-flex items-center justify-center gap-2 text-sm py-2.5"
-              >
-                <span>
-                  {busy
-                    ? t('Unlocking…', '解锁中…')
-                    : hasPasscode
-                      ? t('Unlock Workspace', '解锁工作台')
-                      : t('Continue to Local Workspace', '进入本地工作台')}
-                </span>
-                <ArrowRight className="!w-4 !h-4" />
-              </button>
-            </form>
+              <div className="auth-secret">
+                <FieldInput
+                  id="auth-password"
+                  type={visible ? 'text' : 'password'}
+                  required
+                  minLength={cloud ? 6 : undefined}
+                  autoComplete={register ? 'new-password' : 'current-password'}
+                  placeholder={register ? t('At least 6 characters', '至少 6 位') : undefined}
+                  value={cloud ? cloudPassword : passcode}
+                  onChange={(e) => (cloud ? setCloudPassword : setPasscode)(e.target.value)}
+                />
+                <Action
+                  type="button"
+                  aria-label={
+                    visible ? t('Hide password', '隐藏密码') : t('Show password', '显示密码')
+                  }
+                  onClick={() => setVisible(!visible)}
+                >
+                  {visible ? <EyeOff /> : <Eye />}
+                </Action>
+              </div>
+            </div>
+          )}
+          {register && (
+            <label>
+              {t('Confirm password', '确认密码')}
+              <FieldInput
+                type={visible ? 'text' : 'password'}
+                autoComplete="new-password"
+                required
+                minLength={6}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+              />
+            </label>
+          )}
+          {err && (
+            <div className="auth-alert" role="alert">
+              <AlertCircle />
+              {err}
+            </div>
+          )}
+          <Button className="primary" isDisabled={busy} aria-busy={busy} type="submit">
+            {busy
+              ? t('Please wait…', '处理中…')
+              : register
+                ? t('Create account', '创建账号')
+                : cloud
+                  ? t('Sign in', '登录')
+                  : hasPasscode
+                    ? t('Unlock', '解锁')
+                    : t('Continue', '进入工作台')}
+            {busy ? <LoaderCircle className="animate-spin" /> : <ArrowRight />}
+          </Button>
+        </form>
+        {cloud && (
+          <div className="auth-switch">
+            {register ? t('Already registered?', '已有账号？') : t('No account?', '没有账号？')}
+            <Action
+              disabled={busy}
+              onClick={() => {
+                setCloudTab(register ? 'login' : 'register')
+                setErr('')
+              }}
+            >
+              {register ? t('Sign in', '返回登录') : t('Sign up', '立即注册')}
+            </Action>
           </div>
         )}
-
-        <div className="flex items-center gap-2 text-xs text-[var(--muted)] pt-2 border-t border-[var(--line)]">
-          <ShieldCheck className="!w-4 h-4 text-[#2563EB] flex-none" />
-          <span>
-            {mode === 'cloud'
-              ? t('Per-user isolated workspace · Token-authenticated sync across Desktop & Android', '独立用户数据隔离 · 桌面端与手机端账号实时同步')
-              : t('Local-first SQLite storage · Optional PII redaction before cloud AI calls', '本地优先 SQLite 存储 · 调用云端 AI 前支持本地隐私脱敏')}
-          </span>
-        </div>
+        {!cloudHost && (
+          <div className="auth-options">
+            {allowLocal && (
+              <Action
+                disabled={busy}
+                onClick={() => {
+                  setMode(cloud ? 'local' : 'cloud')
+                  setCloudTab('login')
+                  setErr('')
+                }}
+              >
+                {cloud ? <Laptop /> : <Cloud />}
+                {cloud ? t('Work offline', '本地离线模式') : t('Cloud sign-in', '返回云端登录')}
+              </Action>
+            )}
+            {cloud && (
+              <Action
+                aria-expanded={showServerConfig}
+                onClick={() => setShowServerConfig(!showServerConfig)}
+              >
+                <Server />
+                {t('Server settings', '服务器设置')}
+              </Action>
+            )}
+          </div>
+        )}
+        {cloud && !cloudHost && (
+          <div className="auth-config" inert={!showServerConfig}>
+            <div>
+              <div className="flex gap-2 items-end">
+                <FieldInput
+                  type="text"
+                  inputMode="url"
+                  aria-label={t('Server URL', '服务器地址')}
+                  disabled={probing}
+                  placeholder={DEFAULT_CLOUD_SERVER}
+                  value={serverUrl}
+                  onChange={(e) => {
+                    setServerUrl(e.target.value)
+                    setProbeState(null)
+                  }}
+                />
+                <Action disabled={probing} onClick={handleProbe}>
+                  {probing ? t('Testing…', '检测中…') : t('Test', '测试连通')}
+                </Action>
+              </div>
+              {probeState && (
+                <div role="status" className="auth-alert" data-ok={probeState.ok}>
+                  {probeState.ok ? <CheckCircle2 /> : <AlertCircle />}
+                  {probeState.text}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )

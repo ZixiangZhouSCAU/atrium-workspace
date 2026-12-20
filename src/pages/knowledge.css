@@ -1,0 +1,80 @@
+.knowledge-modes {
+  display: inline-flex;
+  gap: 3px;
+  border: 1px solid var(--line);
+  padding: 3px;
+  background: var(--surface);
+  border-radius: 14px;
+}
+.knowledge-modes button[aria-pressed=true],
+.knowledge-related a {
+  background: var(--paper);
+  box-shadow: var(--shadow-glass-sm);
+  border-radius: 10px;
+}
+.knowledge-modes button[aria-pressed=true] { color: var(--accent) }
+.knowledge-related a {
+  display: block;
+  font-size: 13px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.knowledge-related a:hover { border-color: var(--accent) }
+.knowledge-related a small { color: var(--accent) }
+:is(.journal-page,.vault-heading,.benchTitle) button.knowledge-primary {
+  background: var(--accent);
+  color: white;
+}
+.journal-layout > section, .vault > section, .bench > section {
+  min-width: 0;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow-glass-sm);
+}
+.journal-layout input { min-width: 0 }
+.journal-layout > section:nth-child(2) > div:first-child > div { flex-wrap: wrap }
+.study.study {
+  --blue: var(--accent);
+  --rule: 1px solid var(--line);
+  color: var(--ink);
+}
+.study :is(.study-nav,.study-list,.study-reader,.study-side,.study-text,.study-card),
+.study > .study-bar, .study .study-pop {
+  background: var(--paper);
+  border-color: var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow-glass-sm);
+}
+.study .study-scroll { background: var(--surface) }
+.study :is(.study-row,.study-grid):hover { background: var(--canvas) }
+.study .study-row a > div, .study.study small { color: var(--muted) }
+.study .study-grid a, .study .study-card strong { color: var(--accent) }
+.study.study :is(button, select) { color: var(--ink) }
+.study.study :is(button[aria-pressed=true], button:hover, .study-bar label) {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.study.study button.study-primary { background: var(--accent); color: white }
+.study.study :is(input:not([type=checkbox],[type=file]), textarea, select) {
+  background: var(--canvas);
+  border-color: var(--line);
+  color: var(--ink);
+}
+@media(max-width: 760px){
+  .knowledge-modes { order: 4; width: 100%; overflow-x: auto }
+  .knowledge-modes button { flex: 1; padding-inline: 6px; font-size: 12px }
+  .study .study-grid:has(strong) { display:none }
+  .study .study-grid { grid-template-columns:minmax(0,1fr); padding:14px }
+  .study-grid [data-field]::before { content:attr(data-field); color:var(--muted); margin-right:10px }
+  .study .study-reader > .study-bar { gap:4px; padding:6px }
+  .study .study-reader > .study-bar button { padding:6px; font-size:12px }
+  .journal-page > .title, .vault-heading.title, .benchTitle.title { height:auto; gap:8px; flex-wrap:wrap }
+  .journal-page > .title .seg-tabs { order:4; width:100%; display:flex }
+  .journal-page > .title .seg-tabs button { flex:1; white-space:nowrap }
+  .journal-layout > section:nth-child(2) > div:first-child { padding:14px }
+  .vault-heading .vault-actions { width:100%; gap:4px }
+  .vault-heading .vault-actions button { flex:auto; padding-inline:6px; font-size:12px }
+}

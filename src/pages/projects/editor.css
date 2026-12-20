@@ -1,0 +1,176 @@
+.project-desk {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  min-height: 400px;
+}
+.pd-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.pd-bar h1 {
+  font-size: 21px;
+  font-weight: 650;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pd-bar > a,
+.pd-bar > button {
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #475569;
+  font-size: 14px;
+  padding: 0 8px;
+  border-radius: 10px;
+}
+.pd-bar > a:hover,
+.pd-bar > button:hover {
+  background: white;
+  color: #2563eb;
+}
+.pd-bar .pd-error,
+.project-desk > .pd-error {
+  color: #b42318;
+  font-size: 13px;
+}
+.pd-bar small {
+  font-size: 12px;
+  color: #475569;
+}
+.pd-space {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  gap: 12px;
+}
+.pd-space[data-view='split'] {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+.pd-map,
+.pd-outline {
+  min-height: 0;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow-glass-sm);
+  overflow: hidden;
+}
+.pd-outline {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.pd-outline .siyuan-editor {
+  padding: clamp(16px, 3vw, 44px);
+  width: min(100%, 960px);
+  margin: auto;
+  background: white;
+  overflow: visible;
+}
+.pd-outline .sy-block {
+  min-height: 40px;
+  overflow-wrap: anywhere;
+}
+.pd-outline .sy-rendered {
+  min-width: 0;
+}
+.pd-outline .sy-block.sy-h1 .sy-rendered {
+  font-size: 24px;
+  font-family: inherit;
+}
+.pd-outline .sy-block.sy-h2 .sy-rendered {
+  font: 600 17px/1.6 var(--font-sans);
+  color: var(--ink);
+}
+.pd-outline .sy-block.active-node {
+  background: #f1f6ff;
+  box-shadow: inset 3px 0 #2563eb;
+}
+.pd-outline .sy-add-line {
+  min-height: 44px;
+  color: #475569;
+}
+.pd-outline input.sy-input {
+  height: 40px;
+  font-size: 16px;
+  min-width: 0;
+}
+.project-desk :is(button, a, .sy-block):focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
+}
+@media (max-width: 760px) {
+  .pd-bar {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .pd-bar h1 {
+    font-size: 18px;
+  }
+  .pd-bar > button span {
+    display: none;
+  }
+  .pd-bar .atrium-segments {
+    order: 5;
+    width: 100%;
+  }
+  .project-desk {
+    gap: 10px;
+    min-height: 380px;
+  }
+  .pd-outline .siyuan-editor {
+    padding: 16px 10px;
+  }
+  .pd-outline .sy-block {
+    min-height: 44px;
+  }
+}
+.pd-bar h1.pd-implicit {
+  color: transparent;
+  font-size: 0;
+}
+.pd-outline .siyuan-editor {
+  display: block;
+}
+.pd-outline .sy-block {
+  margin-bottom: 4px;
+  align-items: center;
+}
+.pd-outline .sy-bullet .sy-dot {
+  margin-top: 0;
+}
+.pd-outline input[type='checkbox'] {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  accent-color: #2563eb;
+  cursor: pointer;
+}
+.pd-outline input:checked + .sy-rendered {
+  color: #64748b;
+  text-decoration: line-through;
+}
+.pd-outline :is(.sy-task-add, .sy-add-line) {
+  min-height: 44px;
+  padding: 8px 14px;
+  margin: 10px 10px 0 0;
+  font-size: 14px;
+}
+.pd-outline .sy-task-add {
+  color: #1d4ed8;
+  background: #eff6ff;
+  border-radius: 9px;
+}
+.pd-outline .sy-task-add:hover {
+  background: #dbeafe;
+}

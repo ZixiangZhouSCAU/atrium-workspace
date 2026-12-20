@@ -1,3 +1,6 @@
+import { Picker } from '../design-system/fields'
+import { Action, FieldInput } from '../design-system/actions'
+import { Button } from '@heroui/react'
 import { parseFolder } from '../utils/folderParser'
 import { useState } from 'react'
 import { Eye, EyeOff, Copy, Plus, Check } from 'lucide-react'
@@ -78,20 +81,20 @@ export function MaterialEditor({
         }}
       >
         {!item.id && (
-          <select value={type} onChange={(e) => change(e.target.value)}>
+          <Picker aria-label="材料类型" value={type} onChange={(e) => change(e.target.value)}>
             <option value="certificate">{t('Certificate', '证书')}</option>
             <option value="id_card">{t('ID Document', '证件')}</option>
-          </select>
+          </Picker>
         )}
         <div className="pairs">
           <label>
             {t('Title', '名称')}
-            <input name="name" defaultValue={item.name} required pattern=".*\S.*" />
+            <FieldInput name="name" defaultValue={item.name} required pattern=".*\S.*" />
           </label>
           {!id && (
             <label>
               {t('Group', '分组')}
-              <select name="groupId" defaultValue={item.groupId}>
+              <Picker aria-label="材料分组" name="groupId" defaultValue={item.groupId}>
                 {groups
                   .filter((g) => ![1, 2, 7].includes(g.id))
                   .map((g) => (
@@ -99,7 +102,7 @@ export function MaterialEditor({
                       {lang === 'zh' ? g.name : GROUP_EN[g.id] || g.name}
                     </option>
                   ))}
-              </select>
+              </Picker>
             </label>
           )}
           {Object.entries({
@@ -110,13 +113,13 @@ export function MaterialEditor({
           }).map(([k, label]) => (
             <label key={k}>
               {label}
-              <input name={k} defaultValue={item[k] ?? ''} type={k.endsWith('Date') ? 'date' : 'text'} />
+              <FieldInput name={k} defaultValue={item[k] ?? ''} type={k.endsWith('Date') ? 'date' : 'text'} />
             </label>
           ))}
         </div>
         <label>
           {item.filePath ? t('Replace attachment', '替换附件') : t('Upload attachment', '上传附件')}
-          <input
+          <FieldInput
             type="file"
             accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"
             onChange={(e) => set(e.target.files?.[0])}
@@ -124,7 +127,7 @@ export function MaterialEditor({
         </label>
         <footer>
           {item.id && (
-            <button
+            <Action
               type="button"
               disabled={busy}
               onClick={async () => {
@@ -139,11 +142,11 @@ export function MaterialEditor({
               }}
             >
               {t('Delete Entry', '删除条目')}
-            </button>
+            </Action>
           )}
-          <button disabled={busy} className="outlineBtn">
+          <Button variant="outline" type="submit" isDisabled={busy} className="outlineBtn">
             {t('Save', '保存')}
-          </button>
+          </Button>
         </footer>
       </form>
     </Modal>
@@ -159,7 +162,7 @@ export function Certificate({ item, open }: { item: Data; open: () => void }) {
   const dateLabel = item.issueDate ? String(item.issueDate).slice(0, 7).replace('-', '.') : ''
   const tags = [item.level, item.issuer, dateLabel].filter(Boolean) as string[]
   return (
-    <button className="certificate" onClick={open}>
+    <Action className="certificate" onClick={open}>
       <div className="cert-media">
         {hasImage ? (
           <img src={assetUrl(item.filePath)} alt={item.name} />
@@ -185,7 +188,7 @@ export function Certificate({ item, open }: { item: Data; open: () => void }) {
           )}
         </div>
       </div>
-    </button>
+    </Action>
   )
 }
 
@@ -211,17 +214,17 @@ export function Wallet({
       <h2>
         {t('ID Wallet', '证件卡包')}
         <span>
-          <button onClick={() => edit({ type: 'id_card' })}>
+          <Action onClick={() => edit({ type: 'id_card' })}>
             <Plus />
             {t('Add ID', '添加证件')}
-          </button>
-          <button onClick={watermark}>{t('Watermarked Copy', '生成水印复印件')}</button>
+          </Action>
+          <Action onClick={watermark}>{t('Watermarked Copy', '生成水印复印件')}</Action>
         </span>
       </h2>
       {cards
         .filter((c) => c !== card)
         .map((c) => (
-          <button
+          <Action
             className="backCard"
             key={c.id}
             onClick={() => {
@@ -231,7 +234,7 @@ export function Wallet({
             }}
           >
             {c.name}
-          </button>
+          </Action>
         ))}
       {card ? (
         <div className="frontCard">
@@ -245,15 +248,15 @@ export function Wallet({
             ))}
           </svg>
           <h2>
-            <button onClick={() => edit(card)}>{card.name}</button>
+            <Action onClick={() => edit(card)}>{card.name}</Action>
             <span>
-              <button
+              <Action
                 aria-label={visible ? t('Hide number', '隐藏号码') : t('Reveal number', '显示号码')}
                 onClick={() => reveal(!visible)}
               >
                 {visible ? <EyeOff /> : <Eye />}
-              </button>
-              <button
+              </Action>
+              <Action
                 aria-label={t('Copy number', '复制号码')}
                 disabled={!num}
                 onClick={() =>
@@ -267,7 +270,7 @@ export function Wallet({
                 }
               >
                 {copied ? <Check /> : <Copy />}
-              </button>
+              </Action>
             </span>
           </h2>
           <div className="identity">
@@ -389,7 +392,7 @@ export function FolderPreview({
               <thead>
                 <tr>
                   <th>
-                    <input
+                    <FieldInput
                       type="checkbox"
                       aria-label="全选"
                       checked={!!valid.length && selected.length === valid.length}
@@ -405,7 +408,7 @@ export function FolderPreview({
                 {rows.map((r) => (
                   <tr key={r.file.webkitRelativePath || r.file.name}>
                     <td>
-                      <input
+                      <FieldInput
                         type="checkbox"
                         disabled={r.blocked}
                         checked={r.checked}
@@ -413,12 +416,12 @@ export function FolderPreview({
                       />
                     </td>
                     <td>
-                      <input value={r.name} onChange={(e) => patch(r, { name: e.target.value })} />
+                      <FieldInput value={r.name} onChange={(e) => patch(r, { name: e.target.value })} />
                       <small>{r.file.webkitRelativePath || r.file.name}</small>
                       {r.error && <p className="text-red-600">{r.error}</p>}
                     </td>
                     <td>
-                      <select
+                      <Picker aria-label="材料类型"
                         value={r.type}
                         onChange={(e) =>
                           patch(r, {
@@ -430,10 +433,10 @@ export function FolderPreview({
                       >
                         <option value="certificate">证书</option>
                         <option value="id_card">证件</option>
-                      </select>
+                      </Picker>
                     </td>
                     <td>
-                      <select
+                      <Picker aria-label="材料分组"
                         value={r.groupName}
                         disabled={r.type === 'id_card'}
                         onChange={(e) => patch(r, { groupName: e.target.value })}
@@ -447,20 +450,20 @@ export function FolderPreview({
                             </option>
                           ))
                         )}
-                      </select>
+                      </Picker>
                     </td>
                     <td>
-                      <input
+                      <FieldInput
                         type="date"
                         value={r.issueDate}
                         onChange={(e) => patch(r, { issueDate: e.target.value })}
                       />
                     </td>
                     <td>
-                      <input value={r.level} onChange={(e) => patch(r, { level: e.target.value })} />
+                      <FieldInput value={r.level} onChange={(e) => patch(r, { level: e.target.value })} />
                     </td>
                     <td>
-                      <input value={r.issuer} onChange={(e) => patch(r, { issuer: e.target.value })} />
+                      <FieldInput value={r.issuer} onChange={(e) => patch(r, { issuer: e.target.value })} />
                     </td>
                   </tr>
                 ))}
@@ -474,13 +477,13 @@ export function FolderPreview({
                 {progress} / {selected.length}
               </>
             )}
-            <button
+            <Button variant="outline"
               className="outlineBtn"
-              disabled={!selected.length || selected.some((r) => !r.name.trim())}
-              onClick={confirmImport}
+              isDisabled={!selected.length || selected.some((r) => !r.name.trim())}
+              onPress={confirmImport}
             >
               确认批量导入（{selected.length}）
-            </button>
+            </Button>
           </footer>
         </fieldset>
       </div>

@@ -1,3 +1,8 @@
+import { Picker } from '../design-system/fields'
+import { Action, FieldInput } from '../design-system/actions'
+import { Button } from '@heroui/react'
+import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react'
+import { askFromRecord } from './knowledgeActions'
 import { useEffect, useRef, useState } from 'react'
 import { assetUrl, type Data } from '../api'
 import { pdfLibrary } from '../utils/pdfExtract'
@@ -164,10 +169,10 @@ export default function PaperReader({
       }}
     >
       <div className="study-bar">
-        <button disabled={page <= 1} onClick={() => go(page - 1)}>
-          上一页
-        </button>
-        <input
+        <Button size="sm" variant="ghost" isDisabled={page <= 1} onPress={() => go(page - 1)}>
+          <ChevronLeft size={15} />上一页
+        </Button>
+        <FieldInput
           aria-label="页码"
           key={page}
           style={{ width: 58 }}
@@ -184,24 +189,28 @@ export default function PaperReader({
           }}
         />{' '}
         / {max}
-        <button disabled={page >= max} onClick={() => go(page + 1)}>
-          下一页
-        </button>
-        <select aria-label="缩放" value={zoom} onChange={(e) => Z(+e.target.value)}>
+        <Button size="sm" variant="ghost" isDisabled={page >= max} onPress={() => go(page + 1)}>
+          <ChevronRight size={15} />下一页
+        </Button>
+        <Picker aria-label="缩放" value={zoom} onChange={(e) => Z(+e.target.value)}>
           {[0, 75, 100, 125, 150].map((z) => (
             <option key={z} value={z}>
               {z ? z + '%' : '适应宽度'}
             </option>
           ))}
-        </select>
+        </Picker>
+        <Button size="sm" variant="secondary" isDisabled={!(text || p.pages?.[page - 1])?.trim()}
+          onPress={() => askFromRecord('从本页提炼研究问题、依据和局限。请标出待核实的信息。', [p.title, 'p.' + page, text || p.pages?.[page - 1]].join('\n'))}>
+          <Sparkles size={15}/> AI 研读本页
+        </Button>
         {p.pdfPath ? (
-          <button disabled={!!error} onClick={() => P(!plain)}>
+          <Action disabled={!!error} onClick={() => P(!plain)}>
             {plain ? 'PDF 视图' : '纯净文本'}
-          </button>
+          </Action>
         ) : (
           <label>
             拖入或选择 PDF 补全原文
-            <input
+            <FieldInput
               hidden
               type="file"
               accept=".pdf"
@@ -241,7 +250,7 @@ export default function PaperReader({
             ['chat', '追问 AI'],
             ['save', '高亮存入笔记'],
           ].map(([k, v]) => (
-            <button
+            <Action
               key={k}
               onClick={() => {
                 action(k, pop.text)
@@ -250,7 +259,7 @@ export default function PaperReader({
               }}
             >
               {v}
-            </button>
+            </Action>
           ))}
         </div>
       )}

@@ -698,3 +698,10 @@ form.benchForm {
     padding: 10px;
   }
 }
+
+@media(max-width:768px){
+ .bench,.bench.research{height:auto;grid-template-columns:minmax(0,1fr);gap:14px}
+ .bench>section:not(.reader,.atlas){height:auto;max-height:none;overflow:visible}
+ .bench .atlas{height:clamp(280px,72vw,440px)}
+ .benchTitle.title input{width:100%;max-width:none}
+}

@@ -406,7 +406,7 @@
 .mapping .mapRows button:hover{background:#dfeeff}
 .mapping .mapRows button.missing{background:#fff6e5;color:#9a540b;border:1px dashed #eabe79}
 
-dialog:has(.folder-preview){width:min(1200px,96vw);max-width:96vw}
+.atrium-dialog:has(.folder-preview){width:min(1200px,96vw);max-width:96vw}
 .sheet:has(.folder-preview){grid-template-columns:minmax(0,1fr)}
 .folder-preview,.folder-preview fieldset{min-width:0;font-size:13px}
 .folder-preview p,.folder-preview small{margin:6px 0;color:var(--muted);overflow-wrap:anywhere}
@@ -421,3 +421,19 @@ dialog:has(.folder-preview){width:min(1200px,96vw);max-width:96vw}
 .folder-table input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent)}
 .folder-preview footer{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding-top:14px}
 .folder-preview progress{width:50%;accent-color:var(--accent)}
+
+@media(max-width:768px){
+ .vault{--height:auto;grid-template-columns:minmax(0,1fr);gap:14px}
+ .vault section{position:static;height:auto;max-height:none;overflow:visible}
+ .vault .pairs{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+ .vault :is(input,select,textarea){min-width:0;max-width:100%}
+ .mapping .mapRows{overflow-x:auto}
+}
+
+.title.vault-heading { align-items: center; gap: 12px; }
+.vault-heading .vault-actions { margin-left: auto; }
+@media (max-width: 700px) {
+  .title.vault-heading { display: flex; flex-direction: row; gap: 8px; }
+  .vault-heading .atrium-segments { order: 3; width: 100%; }
+  .vault-heading .vault-actions button { min-height: 44px; padding-inline: 9px; }
+}

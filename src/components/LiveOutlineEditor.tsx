@@ -1,3 +1,4 @@
+import { Action, FieldInput, FieldArea } from '../design-system/actions'
 import { WikiInput, type LinkTarget, type LinkCommand } from './WikiInput'
 import { useLayoutEffect, useReducer, useRef, useImperativeHandle, type Ref, useState, type ReactNode } from 'react'
 import { useI18n } from '../i18n'
@@ -61,6 +62,7 @@ function renderInline(text: string, onWikiClick?: (label: string) => void): Reac
 }
 
 function ProjectOutline({
+  tasks,
   markdown,
   targets,
   linkCommand,
@@ -69,6 +71,7 @@ function ProjectOutline({
   onSelectLineText,
   onWikiClick,
 }: {
+  tasks?: boolean
   targets?: LinkTarget[]
   linkCommand?: Ref<LinkCommand>
   markdown: string
@@ -100,7 +103,8 @@ function ProjectOutline({
 
   function insertAfter(idx: number) {
     const cur = parseLine(lines[idx] || '')
-    const prefix = cur.kind === 'bullet' ? '  '.repeat(cur.indent) + '- ' : cur.kind === 'h2' ? '- ' : '## '
+    const task = tasks && /^\[[ xX]\]\s/.test(cur.text)
+    const prefix = cur.kind === 'bullet' ? '  '.repeat(cur.indent) + (task ? '- [ ] ' : '- ') : cur.kind === 'h2' ? '- ' : '## '
     const copy = [...lines]
     copy.splice(idx + 1, 0, prefix)
     onChange(copy.join('\n'))
@@ -131,6 +135,7 @@ function ProjectOutline({
     <div className="siyuan-editor">
       {lines.map((raw, idx) => {
         const block = parseLine(raw)
+        const task = tasks && block.text.match(/^\[([ xX])\]\s*(.*)$/)
         const isEditing = focusedIdx === idx
         const isSelected = activeNodeText && block.text === activeNodeText
         const padLeft = block.kind === 'bullet' ? 14 + block.indent * 20 : 0
@@ -173,15 +178,24 @@ function ProjectOutline({
             key={idx}
             className={`sy-block sy-${block.kind} ${isSelected ? 'active-node' : ''}`}
             style={{ paddingLeft: padLeft }}
+            tabIndex={tasks ? 0 : undefined}
+            onKeyDown={(e) => {
+              if (tasks && e.key === 'Enter' && e.target === e.currentTarget) e.currentTarget.click()
+            }}
             onClick={() => {
               if (block.text) onSelectLineText?.(block.text)
               setFocusedIdx(idx)
             }}
           >
-            {block.kind === 'bullet' && <span className="sy-dot" />}
+            {task ? (
+              <FieldInput type="checkbox" checked={task[1] !== ' '}
+                aria-label={task[2] || t('Task','待办')}
+                onClick={e=>e.stopPropagation()}
+                onChange={e=>updateLine(idx,raw.replace(/\[[ xX]\]/,e.target.checked?'[x]':'[ ]'))}/>
+            ) : block.kind === 'bullet' && <span className="sy-dot" />}
             <div className="sy-rendered">
               {block.text ? (
-                renderInline(block.text, onWikiClick)
+                renderInline(task ? task[2] : block.text, onWikiClick)
               ) : (
                 <span className="text-[var(--muted)] opacity-60">{'\u00a0'}</span>
               )}
@@ -189,7 +203,11 @@ function ProjectOutline({
           </div>
         )
       })}
-      <button
+      {tasks && <Action type="button" className="sy-task-add" onClick={()=>{
+        onChange([...lines,'- [ ] '].join('\n'))
+        setFocusedIdx(lines.length)
+      }}>{t('Add task','添加待办')}</Action>}
+      <Action
         type="button"
         className="sy-add-line"
         onClick={() => {
@@ -198,8 +216,8 @@ function ProjectOutline({
           setFocusedIdx(next.length - 1)
         }}
       >
-        {t('+ Add block', '+ 新增内容块')}
-      </button>
+        {tasks ? t('Add line','添加内容') : t('+ Add block', '+ 新增内容块')}
+      </Action>
     </div>
   )
 }
@@ -429,7 +447,7 @@ function JournalBlocks({ markdown, onChange, targets = [], linkCommand, onWikiCl
           if (source || active === i)
             return (
               <div key={i} className={'journal-edit ' + (source || code ? 'mono' : '')}>
-                <textarea
+                <FieldArea
                   rows={1}
                   ref={input}
                   className="sy-input"
@@ -585,10 +603,10 @@ function JournalBlocks({ markdown, onChange, targets = [], linkCommand, onWikiCl
                 {menu && (
                   <div className="wiki-menu journal-options" onMouseDown={(e) => e.preventDefault()}>
                     {options.map(([label, , sub], j) => (
-                      <button key={j} aria-selected={choice === j} onClick={() => accept(j)}>
+                      <Action key={j} aria-selected={choice === j} onClick={() => accept(j)}>
                         <span>{label}</span>
                         <small>{sub}</small>
-                      </button>
+                      </Action>
                     ))}
                     {!options.length && <div>回车创建双链</div>}
                   </div>
@@ -603,7 +621,7 @@ function JournalBlocks({ markdown, onChange, targets = [], linkCommand, onWikiCl
               onClick={() => focus(i, code && lines.length > 1 ? v.indexOf('\n') + 1 : v.length)}
             >
               {task ? (
-                <input
+                <FieldInput
                   type="checkbox"
                   checked={/x/i.test(marker)}
                   onClick={(e) => e.stopPropagation()}

@@ -1,0 +1,68 @@
+#workspace-nav {
+  --accent: var(--pine);
+  overscroll-behavior: contain;
+}
+#workspace-nav .vault-links { display: grid; gap: 2px; }
+#workspace-nav .brand-row button {
+  -webkit-app-region: no-drag;
+  margin-left: auto;
+  place-items: center;
+  color: var(--muted);
+}
+#workspace-nav .rail-toggle { display: grid; width: 32px; height: 32px; }
+#workspace-nav .rail-close { display: none; }
+#workspace-nav :is(a, button):focus-visible,
+.app-shell > .mobile-tabbar :focus-visible,
+.app-shell > .app-body > header button:focus-visible {
+  outline: 2px solid var(--pine);
+  outline-offset: -2px;
+}
+@media (min-width: 769px) {
+  #workspace-nav[data-compact=true] { width: 68px; }
+  #workspace-nav[data-compact=true] :is(.brand-badge, strong, nav span, .nav-plus, .nav-proj-sub, .nav-row-btn svg:last-child, .user-chip > :not(.user-avatar)) {
+    display: none;
+  }
+  #workspace-nav[data-compact=true] :is(nav a, .nav-row-btn, .user-chip) {
+    justify-content: center;
+    height: 44px;
+  }
+  #workspace-nav[data-compact=true] .brand-row { margin-inline: auto; }
+}
+@media (max-width: 768px) {
+  .app-shell:not(.mobile-nav-open) > #workspace-nav { visibility: hidden; }
+  #workspace-nav { width: min(308px, 88vw); }
+  #workspace-nav .rail-toggle { display: none; }
+  #workspace-nav .rail-close { display: grid; }
+  #workspace-nav :is(.rail-close, .nav-plus) { width: 44px; height: 44px; }
+  #workspace-nav :is(a, button) { min-height: 44px; }
+  #workspace-nav .brand-row { margin-bottom: 8px; }
+  #workspace-nav .sidebar-footer { margin-top: 12px; }
+  .app-shell > .mobile-nav-backdrop { touch-action: none; }
+  .app-shell > .app-body > header > button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+    flex: none;
+  }
+  .app-shell > .app-body > header > .search { flex: 1; padding-inline: 10px; justify-content: start; }
+  .app-shell > .mobile-tabbar { --accent: var(--pine); }
+  .app-shell > .mobile-tabbar svg.lucide { color: inherit; }
+  .app-shell > .mobile-tabbar span {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .app-shell > .mobile-tabbar :is(button,a):focus-visible { outline-offset: -3px; }
+}
+.app-shell > .app-body > header .mobile-search-label { display: none; }
+@media (max-width: 510px) {
+  .app-shell > .app-body > header > .search { justify-content: center; }
+  .app-shell > .app-body > header > .search span:first-of-type { display: none; }
+}
+@media (min-width: 370px) and (max-width: 510px) {
+  .app-shell > .app-body > header > .search .mobile-search-label { display: block; }
+}

@@ -467,3 +467,10 @@
 .journal-edit.mono textarea{font-family:Consolas,monospace}
 .journal-edit .journal-options{position:relative;max-height:225px;width:min(100%,360px);margin-top:4px}
 .journal-tail{flex:1;min-height:110px;cursor:text}
+
+@media(max-width:768px){
+ .proj-bar .proj-select{width:100%;min-width:0;max-width:100%}
+ .proj-workspace:is(.mode-split,.mode-markdown,.mode-mindmap){grid-template-columns:minmax(0,1fr);min-height:0;height:auto;gap:14px}
+ .proj-workspace .pane-head{flex-wrap:wrap;height:auto;gap:8px;padding-block:10px}
+ .proj-workspace .mindmap-pane{min-height:clamp(320px,55dvh,440px)}
+}

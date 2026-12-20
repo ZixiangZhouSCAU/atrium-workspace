@@ -1,0 +1,108 @@
+.resume-studio {
+  display: grid;
+  grid-template-columns: minmax(230px, 290px) minmax(0, 780px);
+  align-items: start;
+  justify-content: center;
+  gap: 24px;
+  container-type: inline-size;
+}
+.resume-tools,
+.resume-match {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  background: white;
+  border: 1px solid var(--atrium-line);
+  border-radius: 16px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.resume-match {
+  border: 0;
+  padding: 0;
+}
+.resume-tools label,
+.resume-match label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 14px;
+  min-width: 0;
+}
+.resume-tools select,
+.resume-match textarea,
+.resume-tools button,
+.resume-match button {
+  border: 1px solid #d0d9e7;
+  border-radius: 10px;
+  background: white;
+  color: #0f172a;
+  font-weight: 500;
+  min-height: 44px;
+  font-size: 14px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  text-overflow: ellipsis;
+}
+.resume-tools button,
+.resume-match button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.resume-tools p {
+  font-size: 13px;
+  line-height: 1.65;
+  color: #475569;
+}
+.resume-tools a {
+  color: #1d4ed8;
+}
+.resume-tools button svg {
+  width: 17px;
+  height: 17px;
+}
+.resume-tools button:first-child {
+  justify-content: start;
+  padding: 0;
+  border: 0;
+  color: #475569;
+}
+.resume-tools button.resume-export,
+.resume-match button.resume-export {
+  color: white;
+  background: #2563eb;
+  border-color: #2563eb;
+}
+.resume-studio button:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+.resume-studio :focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.resume-match strong {
+  overflow-wrap: anywhere;
+}
+.resume-match [role='alert'] {
+  color: #b91c1c;
+}
+.resume-studio button:disabled {
+  opacity: 0.56;
+}
+@media (max-width: 960px) {
+  .resume-studio {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .resume-tools {
+    padding: 14px;
+    gap: 10px;
+  }
+  .resume-tools select,
+  .resume-match textarea {
+    font-size: 16px;
+  }
+}

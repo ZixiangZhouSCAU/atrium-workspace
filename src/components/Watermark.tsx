@@ -1,3 +1,6 @@
+import { Picker } from '../design-system/fields'
+import { FieldInput } from '../design-system/actions'
+import { Button } from '@heroui/react'
 import { useEffect, useRef, useState } from 'react'
 import Modal from './Modal'
 import { assetUrl, type Data } from '../api'
@@ -80,13 +83,13 @@ export default function Watermark({
 
   return (
     <Modal title={t('Generate Watermarked Copy', '生成水印复印件')} close={close}>
-      <select value={id} onChange={(e) => choose(+e.target.value)}>
+      <Picker aria-label="水印材料" value={id} onChange={(e) => choose(+e.target.value)}>
         {items.map((i) => (
           <option value={i.id} key={i.id}>
             {i.name}
           </option>
         ))}
-      </select>
+      </Picker>
       <canvas ref={ref} style={{ width: '100%', maxHeight: '40vh', objectFit: 'contain' }} />
       <small>
         {status ||
@@ -96,27 +99,27 @@ export default function Watermark({
       </small>
       <label>
         {t('Purpose Watermark Text', '用途水印文字')}
-        <input value={text} onChange={(e) => set(e.target.value)} />
+        <FieldInput value={text} onChange={(e) => set(e.target.value)} />
       </label>
       <div className="pairs">
         <label>
           {t('Density', '密度')} ({density})
-          <input type="range" min="2" max="12" value={density} onChange={(e) => space(+e.target.value)} />
+          <FieldInput type="range" min="2" max="12" value={density} onChange={(e) => space(+e.target.value)} />
         </label>
         <label>
           {t('Angle', '角度')} ({angle}°)
-          <input type="range" min="-90" max="90" value={angle} onChange={(e) => rotate(+e.target.value)} />
+          <FieldInput type="range" min="-90" max="90" value={angle} onChange={(e) => rotate(+e.target.value)} />
         </label>
       </div>
-      <button
-        disabled={!!status || !text.trim()}
+      <Button variant="outline"
+        isDisabled={!!status || !text.trim()}
         className="outlineBtn"
-        onClick={() =>
+        onPress={() =>
           ref.current?.toBlob((b) => (b ? download(b, item.name + '-watermarked.png') : alert(t('Failed to export PNG.', '图片导出失败'))))
         }
       >
         {t('Download PNG Copy', '下载 PNG 复印件')}
-      </button>
+      </Button>
     </Modal>
   )
 }

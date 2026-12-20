@@ -1,3 +1,4 @@
+import { Action, FieldInput } from '../design-system/actions'
 import { useState, useRef, useLayoutEffect, useImperativeHandle, type Ref, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useI18n } from '../i18n'
@@ -126,7 +127,7 @@ export function WikiInput({
   }, [range, index])
   return (
     <>
-      <input
+      <FieldInput
         ref={input}
         autoFocus
         className="sy-input"
@@ -190,7 +191,7 @@ export function WikiInput({
             onMouseDown={(e) => e.preventDefault()}
           >
             {hits.map(({ item }, i) => (
-              <button
+              <Action
                 type="button"
                 tabIndex={-1}
                 key={item.href + item.label}
@@ -201,7 +202,7 @@ export function WikiInput({
               >
                 <span>{item.label}</span>
                 <small>{item.context || item.kind}</small>
-              </button>
+              </Action>
             ))}
             {!hits.length && <div>{t('No matches', '没有匹配项')}</div>}
           </div>,

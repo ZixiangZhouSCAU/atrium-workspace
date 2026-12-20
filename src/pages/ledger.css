@@ -233,7 +233,7 @@
   background-image: url('/hero/forest-ledger.jpg'), url('/hero/pine-lake.svg');
   background-size: cover;
   background-position: center 42%;
-  transform: scale(1.02);
+  transform: none;
   transition: filter 260ms ease, transform 260ms ease;
 }
 .qj-hero-card.is-blurred .qj-hero-bg {
@@ -929,4 +929,40 @@
   height: 100%;
   border-radius: 999px;
   transition: width 260ms ease;
+}
+
+.book-grid>*{min-width:0}
+@container(max-width:880px){
+ .book-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+ .book-stack section{overflow-x:auto}
+}
+@media(max-width:768px){
+ .qj-sheet{max-height:92dvh;overflow-y:auto}
+ .qj-rank-row{min-width:0;overflow-wrap:anywhere}
+}
+
+@container (max-width: 540px) {
+  .qj-hero-top { flex-wrap: wrap; }
+  .qj-hero-metrics { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .qj-hero-metrics > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .qj-hero-metrics strong { overflow-wrap: anywhere; }
+}
+
+.qj-hero-metrics > div { min-width: 0; }
+.qj-hero-metrics strong { overflow-wrap: anywhere; }
+.qj-spark {
+  height: 38px;
+  width: 100%;
+  margin-top: 10px;
+  color: rgb(255 255 255 / .9);
+  pointer-events: none;
+}
+@container (max-width: 540px) {
+  .qj-hero-metrics > div:has(.qj-spark) {
+    display: grid;
+    grid-template-columns: auto minmax(48px, 1fr) minmax(0, auto);
+    align-items: center;
+  }
+  .qj-hero-metrics > div:has(.qj-spark) strong { text-align: right; }
+  .qj-spark { grid-column: 2; grid-row: 1; margin: 0; height: 26px; }
 }

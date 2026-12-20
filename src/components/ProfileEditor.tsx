@@ -1,3 +1,5 @@
+import { Action, FieldInput } from '../design-system/actions'
+import { Button } from '@heroui/react'
 import { useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { failure, type Data } from '../api'
@@ -82,7 +84,7 @@ export default function ProfileEditor({
             {Object.entries(fields).map(([k, label]) => (
               <label key={k}>
                 {label}
-                <input
+                <FieldInput
                   key={JSON.stringify(profile[k])}
                   required={k === 'name'}
                   pattern={k === 'postalCode' ? '[0-9]{6}' : undefined}
@@ -119,16 +121,16 @@ export default function ProfileEditor({
           <div key={key}>
             <h2>
               {title}
-              <button aria-label={t('Add ', '添加') + title} onClick={() => commit(key, [...list, {}])}>
+              <Button variant="ghost" size="sm" isIconOnly aria-label={t('Add ', '添加') + title} onPress={() => commit(key, [...list, {}])}>
                 <Plus />
-              </button>
+              </Button>
             </h2>
             {list.map((entry, i) => (
               <div className="pairs" key={i}>
                 {Object.entries(fields).map(([k, label]) => (
                   <label key={k}>
                     {label}
-                    <input
+                    <FieldInput
                       key={entry[k]}
                       defaultValue={entry[k] ?? ''}
                       onBlur={(e) => {
@@ -142,7 +144,7 @@ export default function ProfileEditor({
                     />
                   </label>
                 ))}
-                <button
+                <Action
                   aria-label={t('Delete ', '删除') + title}
                   onClick={() => {
                     if (confirm(t('Delete this record?', '确定删除此条记录？')))
@@ -153,7 +155,7 @@ export default function ProfileEditor({
                   }}
                 >
                   <Trash2 />
-                </button>
+                </Action>
               </div>
             ))}
           </div>

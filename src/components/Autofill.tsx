@@ -1,3 +1,5 @@
+import { Action, FieldInput, FieldArea } from '../design-system/actions'
+import { Button } from '@heroui/react'
 import { useState, useEffect } from 'react'
 import { ArrowRight, Upload } from 'lucide-react'
 import Modal from './Modal'
@@ -92,10 +94,10 @@ export default function Autofill({
       <div>
         <h2>
           {t('AI Form Auto-Fill', 'AI 智能填表')}
-          <button onClick={() => setShow(true)}>
+          <Action onClick={() => setShow(true)}>
             <Upload />
             {t('Import Form', '导入表格')}
-          </button>
+          </Action>
         </h2>
         <small>{template.name}</small>
       </div>
@@ -109,19 +111,19 @@ export default function Autofill({
           <b>{t('Preview', '预览值')}</b>
         </div>
         {status ? (
-          <button onClick={() => refresh(retry + 1)}>{status}</button>
+          <Action onClick={() => refresh(retry + 1)}>{status}</Action>
         ) : (
           data.map((r) => (
             <div key={r.field}>
               <span>{r.field}</span>
               <span>{r.value ? r.source : 'Unmatched'}</span>
-              <button onClick={() => setEdit(r)} className={r.value ? '' : 'missing'}>
+              <Action onClick={() => setEdit(r)} className={r.value ? '' : 'missing'}>
                 {!r.value
                   ? 'Missing'
                   : /证件号|身份证|银行卡|idCard|id number|national id/i.test(r.field)
                     ? '****' + r.value.slice(-4)
                     : r.value}
-              </button>
+              </Action>
             </div>
           ))
         )}
@@ -131,11 +133,11 @@ export default function Autofill({
           {t(`Matched ${data.length - missing.length} / ${template.fields.length}`, `已匹配 ${data.length - missing.length} / ${template.fields.length}`)}
         </small>
         {first && (
-          <button disabled={!!status} className="primary" onClick={() => setEdit(first)}>
+          <Button  isDisabled={!!status} className="primary" onPress={() => setEdit(first)}>
             {t(`Fill ${first.field}`, `补充 ${first.field}`)}
-          </button>
+          </Button>
         )}
-        <button
+        <Action
           className={first ? 'outlineBtn' : 'primary'}
           disabled={!!status || !data.length || busy}
           onClick={async () => {
@@ -153,13 +155,13 @@ export default function Autofill({
           }}
         >
           {t('Export Formatted', '按原排版导出')}
-        </button>
+        </Action>
       </div>
       {show && (
         <Modal title="Import Form Template" close={() => setShow(false)}>
           <label>
             Select a Word (.docx), Excel (.xlsx), or Text (.txt) file
-            <input
+            <FieldInput
               type="file"
               accept=".docx,.xlsx,.txt"
               disabled={busy}
@@ -176,10 +178,10 @@ export default function Autofill({
               load(undefined, String(new FormData(e.currentTarget).get('fields')))
             }}
           >
-            <textarea name="fields" placeholder="Or paste field names (one per line or comma-separated)" required rows={5} />
-            <button disabled={busy} className="outlineBtn">
+            <FieldArea name="fields" placeholder="Or paste field names (one per line or comma-separated)" required rows={5} />
+            <Button variant="outline" type="submit" isDisabled={busy} className="outlineBtn">
               Import Fields
-            </button>
+            </Button>
           </form>
         </Modal>
       )}
@@ -202,7 +204,7 @@ export default function Autofill({
               }
             }}
           >
-            <input
+            <FieldInput
               autoFocus
               required
               name="value"
@@ -210,9 +212,9 @@ export default function Autofill({
               pattern={postal ? '[0-9]{6}' : undefined}
               defaultValue={edit.value}
             />
-            <button className="outlineBtn" disabled={busy}>
+            <Button variant="outline" type="submit" className="outlineBtn" isDisabled={busy}>
               {postal ? 'Save to Master Profile' : 'Confirm'}
-            </button>
+            </Button>
           </form>
         </Modal>
       )}

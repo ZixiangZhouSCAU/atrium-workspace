@@ -1,0 +1,83 @@
+/* Bridge the HeroUI theme and existing workspace surfaces. */
+:root {
+  --atrium-canvas:#f5f7fb;
+  --atrium-surface:#edf1f8;
+  --atrium-line:#dfe5ef;
+  --atrium-muted:#596982;
+  --atrium-accent:#355bd6;
+  --atrium-accent-hover:#2546b3;
+  --atrium-accent-soft:#eaf0ff;
+  --foreground:var(--ink);
+  --background:var(--canvas);
+  --accent-foreground:white;
+  --border:var(--line);
+  --focus:var(--pine);
+  --radius: .875rem;
+  --font-sans:Inter,"Segoe UI","PingFang SC","Microsoft YaHei UI",sans-serif;
+}
+.app-shell .button,.atrium-dialog .button {font-family:inherit; min-width:0}
+.app-shell .button:not([data-disabled]),.atrium-dialog .button:not([data-disabled]) {cursor:pointer}
+#workspace-nav {
+  background:linear-gradient(175deg,#f9fbff,#eff3fa 65%,#e8eef9);
+  padding-inline:12px;
+}
+#workspace-nav .brand-row {margin-block:4px 22px}
+#workspace-nav .brand-badge,.auth-brand img {border-radius:30%;box-shadow:var(--shadow-glass-md)}
+#workspace-nav .brand-row strong {font:680 21px/1.2 var(--font-sans);letter-spacing:-.045em}
+#workspace-nav nav {gap:4px}
+#workspace-nav :is(.nav-row-btn,nav a,.hub-entry) {height:40px;padding-inline:12px;font-weight:500;letter-spacing:.01em}
+#workspace-nav :is(.nav-row-btn,nav a)[aria-current] {
+  background:white;color:var(--pine-dark);box-shadow:0 0 0 1px #21386b0a,var(--shadow-glass-sm);font-weight:650
+}
+#workspace-nav .hub-entry {
+  background:linear-gradient(102deg,#e2edff,#eae7ff);
+  color:#364fae;justify-content:flex-start;gap:10px;border:1px solid #d8e2fc;
+  margin-bottom:16px;border-radius:12px;flex-shrink:0
+}
+#workspace-nav .hub-entry:hover {background:#dbe5ff}
+#workspace-nav .sidebar-footer {border:0}
+.app-body>header .button.search {justify-content:flex-start;background:white}
+.app-body>header .button.ai-toggle {color:var(--pine-dark);background:#edf1ff;border-color:#d4defa}
+.app-body>header .button.ai-toggle[aria-pressed=true] {background:var(--pine);color:white}
+.app-shell .primary,.atrium-dialog .primary,.auth-card .primary {
+  background:var(--pine);color:white;border-color:transparent;border-radius:11px;
+  box-shadow:inset 0 1px #ffffff30,0 2px 5px #2546b31a
+}
+:is(.app-shell,.atrium-dialog,.auth-card) .primary:hover {background:var(--pine-dark);color:white}
+.atrium-dialog:not(.drawer),.auth-card {border-radius:20px;background:var(--paper);border:1px solid var(--line);box-shadow:0 22px 76px #15295529}
+dialog::backdrop {background:#16254940;backdrop-filter:blur(7px)}
+.settings-shell .settings-nav {background:var(--canvas)}
+.settings-nav .button {justify-content:flex-start;flex-shrink:0}
+.settings-nav .button[aria-pressed=true] {background:white;box-shadow:var(--shadow-glass-sm)}
+.sheet :is(input:not([type=range],[type=checkbox]),select,textarea):focus,.auth-card input:focus {
+  border-color:var(--pine);box-shadow:0 0 0 3px var(--tint);outline:none
+}
+.atrium-dialog:has(.hub-content) {width:min(620px,94vw)}
+.sheet:has(.hub-content) {grid-template-columns:minmax(0,1fr)}
+.hub-content {display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.hub-search {display:flex;align-items:center;gap:10px;background:var(--canvas);padding:3px 12px;border-radius:12px;color:var(--muted)}
+.hub-search:focus-within {outline:2px solid var(--pine)}
+.sheet .hub-search input[type=search] {background:transparent;color:var(--ink);min-width:0;border:none;padding-inline:0;margin:0;box-shadow:none!important}
+.hub-list {overflow:auto;max-height:42dvh;overscroll-behavior:contain}
+.hub-row {display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.hub-row :is(a,button) {display:flex;align-items:center;gap:12px;padding:10px;min-height:44px;border-radius:10px}
+.hub-row button {flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
+.hub-row button[aria-pressed=true] {background:var(--tint)}
+.hub-row small {display:block}
+.hub-row svg {color:var(--pine)}
+.hub-row a {justify-content:center;width:44px}
+@media(min-width:769px) {
+  #workspace-nav[data-compact=true] .hub-entry {justify-content:center}
+  #workspace-nav[data-compact=true] .hub-entry span {display:none}
+}
+@media(max-width:768px) {
+  .app-shell>.mobile-tabbar {background:#ffffffef;backdrop-filter:blur(20px);box-shadow:0 -6px 22px #23345808}
+  .app-shell>.mobile-tabbar :is(a,button).active {background:var(--tint);border-radius:14px}
+  .app-shell>.mobile-tabbar :is(a,button),.atrium-dialog .settings-nav .button {min-height:44px}
+  .sheet:has(.hub-content) {padding:16px}
+  .hub-list {max-height:38dvh}
+  .app-shell input:is([type=text],[type=search]),.atrium-dialog input[type=search] {font-size:16px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .app-shell *,.atrium-dialog * {animation-duration:.01ms!important;transition-duration:.01ms!important}
+}

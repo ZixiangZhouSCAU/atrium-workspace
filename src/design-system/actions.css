@@ -1,0 +1,22 @@
+@layer components {
+  .button.workspace-action {
+    height: auto;
+    width: auto;
+    max-width: 100%;
+    padding: .35rem .55rem;
+    border-radius: .65rem;
+    font: inherit;
+    white-space: normal;
+    transform: none;
+    isolation: auto;
+    text-align: inherit;
+  }
+  .workspace-input:is([type=checkbox],[type=file],[type=range],[type=hidden]) {
+    padding: 0;
+    box-shadow: none;
+    background: transparent;
+    border: 0;
+    accent-color: var(--atrium-accent);
+  }
+  .workspace-input {min-width:0;max-width:100%;font:inherit}
+}

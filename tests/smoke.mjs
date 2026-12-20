@@ -18,6 +18,18 @@ try{
  return res.status===204?null:res.json()
  }
  const d=await request('dashboard')
+ const job=await request('job_applications','POST',{company:'工作流测试',position:'研发',stage:'prepare',jdText:'Python',resumeVersion:'A'})
+ const jobPath='job_applications/'+job.id
+ await request(jobPath,'PATCH',{stage:'applied',appliedAt:'2026-04-20'})
+ await request(jobPath,'PATCH',{stage:'interview',interviewAt:'2026-04-25'})
+ await request(jobPath,'PATCH',{stage:'offer',scores:{growth:8}})
+ assert.ok((await request(jobPath,'PATCH',{archived:true})).archived)
+ await request(jobPath,'PATCH',{archived:false})
+ const restoredJob=(await request('job_applications')).find(r=>r.id===job.id)
+ assert.ok(!restoredJob.archived)
+ assert.deepEqual([restoredJob.stage,restoredJob.appliedAt,restoredJob.interviewAt,restoredJob.jdText,restoredJob.resumeVersion,restoredJob.scores],
+   ['offer','2026-04-20','2026-04-25','Python','A',{growth:8}])
+ await request(jobPath,'DELETE')
  assert.equal(d.todos.length,6)
  const hits=await request('search?q='+encodeURIComponent('陈屿'))
  assert.ok(hits.some(x=>x.title==='陈屿'))

@@ -1,0 +1,194 @@
+.career-decisions {
+  container: decisions / inline-size;
+  color: var(--atrium-ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.career-decisions :is(.decision-body, .decision-calc) {
+  background: var(--atrium-card);
+  border: 1px solid var(--atrium-line);
+  border-radius: 16px;
+  padding: clamp(12px, 3cqi, 28px);
+}
+.career-decisions :is(.decision-head, .decision-back, .decision-result, summary, fieldset label) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.career-decisions .decision-head {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.career-decisions h2 {
+  font-size: 20px;
+  font-weight: 650;
+  margin: 0;
+}
+.career-decisions h3 {
+  font-size: 16px;
+  font-weight: 650;
+  margin: 0 0 6px;
+}
+.career-decisions :is(.decision-back, summary) {
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.career-decisions .decision-back {
+  color: var(--atrium-accent);
+  font-size: 14px;
+}
+.career-decisions :is(p, legend, dt) {
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.65;
+  margin: 0;
+}
+.career-decisions fieldset {
+  margin: 12px 0 0;
+  display: flex;
+  gap: 4px 16px;
+  flex-wrap: wrap;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+.career-decisions fieldset label {
+  cursor: pointer;
+  min-height: 44px;
+  font-size: 14px;
+  gap: 8px;
+}
+.career-decisions fieldset input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--atrium-accent);
+  flex-shrink: 0;
+}
+.career-decisions .decision-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 4cqi;
+  margin-top: 14px;
+  padding-top: 22px;
+  border-top: 1px solid var(--atrium-line);
+}
+.career-decisions .decision-result {
+  padding: 8px 0;
+  font-size: 14px;
+}
+.career-decisions .decision-result > strong {
+  margin-left: auto;
+  font-size: 20px;
+  white-space: nowrap;
+}
+.career-decisions .decision-chart {
+  display: block;
+  width: 100%;
+  max-width: 350px;
+  margin: 12px auto 0;
+}
+.career-decisions table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin-top: 12px;
+  font-size: 14px;
+}
+.career-decisions :is(th, td) {
+  padding: 6px 3px;
+  text-align: center;
+  border-bottom: 1px solid var(--atrium-line);
+}
+.career-decisions th:first-child {
+  width: 25%;
+  text-align: left;
+  font-weight: 500;
+}
+.career-decisions input[type='number'] {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px;
+  text-align: center;
+  border: 1px solid #dbe3ed;
+  border-radius: 8px;
+  font-size: 16px;
+  background: white;
+  color: inherit;
+  appearance: textfield;
+}
+.career-decisions input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.career-decisions input:invalid {
+  border-color: #b91c1c;
+}
+.career-decisions :focus-visible {
+  outline: 2px solid var(--atrium-accent);
+  outline-offset: 1px;
+}
+.career-decisions .decision-calc {
+  margin-top: 16px;
+  padding-block: 10px;
+}
+.career-decisions summary::after {
+  content: '+';
+  color: var(--atrium-accent);
+  margin-left: auto;
+}
+.career-decisions details[open] summary::after {
+  content: '−';
+}
+.career-decisions :is(.decision-inputs, dl) {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0;
+}
+.career-decisions .decision-inputs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  font-size: 14px;
+}
+.career-decisions .decision-inputs input {
+  margin-top: 6px;
+  padding-inline: 10px;
+  text-align: left;
+}
+.career-decisions dl {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 16px;
+  background: var(--atrium-accent-soft);
+  border-radius: 10px;
+}
+.career-decisions dd {
+  font-weight: 650;
+  font-size: 18px;
+}
+@container decisions (max-width:760px) {
+  .career-decisions .decision-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .career-decisions .decision-inputs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container decisions (max-width:500px) {
+  .career-decisions dl {
+    grid-template-columns: 1fr;
+  }
+  .career-decisions dl > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .career-decisions :is(th, td) {
+    padding: 5px 2px;
+    font-size: 13px;
+  }
+  .career-decisions input[type='number'] {
+    padding: 2px;
+  }
+}

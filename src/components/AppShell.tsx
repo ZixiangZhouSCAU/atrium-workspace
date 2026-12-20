@@ -1,5 +1,9 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { Action } from '../design-system/actions'
+import { Button } from '@heroui/react'
+import KnowledgeHub from './KnowledgeHub'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
+  Network,
   House,
   FolderKanban,
   Feather,
@@ -22,10 +26,13 @@ import {
   Cloud,
   Laptop,
   Menu,
+  Medal,
+  LayoutGrid,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react'
 import {
   api,
-  failure,
   getConnection,
   isNativeMobile,
   pages,
@@ -36,11 +43,12 @@ import {
   type Dashboard,
 } from '../api'
 import { useI18n } from '../i18n'
+import './shell-navigation.css'
 import CommandPalette from './CommandPalette'
 import SettingsModal from './SettingsModal'
 import AIAssistantSidebar from './AIAssistantSidebar'
 import AuthGate from './AuthGate'
-import Modal from './Modal'
+import ProjectForm from '../pages/projects/ProjectForm'
 import DashboardPage from '../pages/DashboardPage'
 import VaultPage from '../pages/VaultPage'
 import PapersPage from '../pages/PapersPage'
@@ -73,20 +81,33 @@ const views = {
 }
 
 export default function AppShell() {
-  const { lang, t, pageLabel, syncFromServer } = useI18n()
+  const { t, pageLabel, syncFromServer } = useI18n()
   const [hash, route] = useState(location.hash)
-  const [modal, open] = useState<'' | 'search' | 'settings'>('')
+  const [modal, open] = useState<'' | 'search' | 'settings' | 'knowledge'>('')
   const [settingsTab, setSettingsTab] = useState<'general' | 'appearance' | 'ai' | 'security' | 'data' | 'about'>('general')
   const [aiOpen, setAiOpen] = useState(false)
   const [projectsExpanded, setProjectsExpanded] = useState(false)
   const [financeExpanded, setFinanceExpanded] = useState(false)
   const [newProjOpen, setNewProjOpen] = useState(false)
   const [locked, setLocked] = useState(false)
+  useEffect(() => {
+    if (locked) {
+      open('')
+      setAiOpen(false)
+      return
+    }
+    const showAssistant = () => setAiOpen(true)
+    window.addEventListener('atrium:assistant', showAssistant)
+    return () => window.removeEventListener('atrium:assistant', showAssistant)
+  }, [locked])
+
   const [authChecked, setAuthChecked] = useState(false)
   const [conn, setConn] = useState<ConnectionConfig>(() => getConnection())
   const [cloudHost, setCloudHost] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
-  const [busy, setBusy] = useState(false)
+  const [compact, setCompact] = useState(false)
+  const closeMenu = useRef<HTMLButtonElement>(null)
+  const menuTrigger = useRef<HTMLButtonElement | null>(null)
   const [data, set] = useState<Dashboard>()
   const [error, fail] = useState(false)
   const [maximized, setMaximized] = useState(false)
@@ -94,12 +115,40 @@ export default function AppShell() {
 
   const key = hash.slice(1).split('/')[0] as Page
   const page = pages.includes(key) ? key : 'home'
-  const activeProjectId = page === 'projects' ? Number(hash.slice(1).split('/')[1]) || data?.activeProjects?.[0]?.id : 0
+  const activeProjectId = page === 'projects' ? Number(hash.slice(1).split('/')[1]) || 0 : 0
   const activeFinanceTab = page === 'finance' ? hash.slice(1).split('/')[1] || 'ledger' : ''
 
   useEffect(() => {
     if (page === 'finance') setFinanceExpanded(true)
   }, [page])
+
+  useEffect(() => {
+    if (!mobileNavOpen) return
+    const mobile = window.matchMedia('(max-width: 768px)')
+    const dismiss = () => setMobileNavOpen(false)
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') dismiss()
+    }
+    closeMenu.current?.focus()
+    mobile.addEventListener('change', dismiss)
+    window.addEventListener('keydown', escape)
+    return () => {
+      mobile.removeEventListener('change', dismiss)
+      window.removeEventListener('keydown', escape)
+      menuTrigger.current?.focus({ preventScroll: true })
+    }
+  }, [mobileNavOpen])
+
+  useEffect(() => {
+    if (locked || modal || newProjOpen || aiOpen) setMobileNavOpen(false)
+  }, [locked, modal, newProjOpen, aiOpen])
+
+  function showMenu(trigger: HTMLButtonElement) {
+    setCompact(false)
+    menuTrigger.current = trigger
+    setAiOpen(false)
+    setMobileNavOpen(true)
+  }
 
   function applyAppearance(d: Dashboard) {
     const app = (d as any).appearance
@@ -157,9 +206,10 @@ export default function AppShell() {
 
   useEffect(() => {
     function keys(e: KeyboardEvent) {
+      if (e.isComposing || document.querySelector('.auth-overlay')) return
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        if (!document.querySelector('dialog[open]')) open('search')
+        if (!document.querySelector('.atrium-dialog')) open('search')
       } else if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key.toLowerCase() === 'a' || e.key.toLowerCase() === 'c')) {
         e.preventDefault()
         setAiOpen((v) => !v)
@@ -226,41 +276,67 @@ export default function AppShell() {
     }
   }, [])
 
+  const growth = hash === '#vault/growth'
+  const growthLabel = t('Growth', '成长档案')
+  const navLabel = t('Workspace navigation', '工作台导航')
+  const toggleLabel = compact ? t('Expand sidebar', '展开侧栏') : t('Collapse sidebar', '收起侧栏')
+  const enabled: string[] = (data as any)?.enabledModules || []
+  const visiblePages = pages.filter(p => p === 'home' || !enabled.length || enabled.includes(p))
+  const quickPages = (['home', 'finance', 'papers', 'projects'] as Page[]).filter(p => visiblePages.includes(p))
+  const inMore = !quickPages.includes(page)
   const View = page === 'home' ? null : views[page]
   const sidebarProjects = (data?.activeProjects ?? []).slice(0, 8)
   const displayName = (conn.mode === 'cloud' && conn.user?.name) || data?.userName || 'Atrium User'
-  const displayEmail =
-    (conn.mode === 'cloud' && conn.user?.email) || (data as any)?.auth?.email || t('Local Workspace', '本地工作台')
+  const accountEmail =
+    (conn.mode === 'cloud' && conn.user?.email) || (data as any)?.auth?.email || ''
+  const displayEmail = accountEmail || t('Local Workspace', '本地工作台')
   const initials = displayName.slice(0, 2).toUpperCase()
 
   return (
     <div className={`app-shell ${mobileNavOpen ? 'mobile-nav-open' : ''}`}>
       {mobileNavOpen && <div className="mobile-nav-backdrop" onClick={() => setMobileNavOpen(false)} />}
-      <aside>
+      <aside
+        id="workspace-nav"
+        data-compact={compact}
+        role={mobileNavOpen ? 'dialog' : undefined}
+        aria-modal={mobileNavOpen || undefined}
+        aria-label={navLabel}
+        inert={locked}
+      >
         <div className="brand-row">
           <img src="/icon.png" alt="Atrium" className="brand-badge" />
           <strong>Atrium</strong>
+          <Action className="rail-toggle" title={toggleLabel} aria-label={toggleLabel} onClick={() => setCompact(v => !v)}>
+            {compact ? <PanelLeftOpen /> : <PanelLeftClose />}
+          </Action>
+          <Action ref={closeMenu} className="rail-close" aria-label={t('Close menu', '关闭菜单')} onClick={() => setMobileNavOpen(false)}>
+            <X />
+          </Action>
         </div>
-        <nav>
-          {pages
-            .filter((p) => {
-              if (p === 'home') return true
-              const enabled: string[] = (data as any)?.enabledModules || []
-              return !enabled.length || enabled.includes(p)
-            })
-            .map((p) => {
+        <Button variant="secondary" className="hub-entry" aria-label={t('Knowledge hub','知识中枢')}
+          onPress={() => open('knowledge')}>
+          <Network /><span>{t('Knowledge hub','知识中枢')}</span>
+        </Button>
+        <nav aria-label={navLabel} onClick={e => {
+          if ((e.target as Element).closest('a')) setMobileNavOpen(false)
+        }}>
+          {visiblePages.map((p) => {
             const Icon = iconMap[p]
             if (p === 'projects') {
               return (
                 <div key={p}>
                   <div className="nav-proj-wrap">
-                    <button
+                    <Action
                       type="button"
                       className="nav-row-btn"
+                      title={pageLabel(p)}
+                      aria-label={pageLabel(p)}
+                      aria-expanded={projectsExpanded && !compact}
                       aria-current={page === 'projects' ? 'page' : undefined}
                       onClick={() => {
-                        setProjectsExpanded((v) => !v)
-                        if (page !== 'projects') location.hash = '#projects'
+                        setCompact(false)
+                        setProjectsExpanded((v) => compact || !v)
+                        if (hash !== '#projects') location.hash = '#projects'
                       }}
                     >
                       <Icon />
@@ -270,8 +346,8 @@ export default function AppShell() {
                       ) : (
                         <ChevronRight className="!w-3.5 !h-3.5 text-[var(--muted)]" />
                       )}
-                    </button>
-                    <button
+                    </Action>
+                    <Action
                       type="button"
                       className="nav-plus"
                       title={t('New Project or Study Track', '新建项目或学习方向')}
@@ -282,7 +358,7 @@ export default function AppShell() {
                       }}
                     >
                       <Plus className="!w-4 !h-4" />
-                    </button>
+                    </Action>
                   </div>
                   {projectsExpanded && (
                     <div className="nav-proj-sub">
@@ -317,12 +393,16 @@ export default function AppShell() {
               return (
                 <div key={p}>
                   <div className="nav-proj-wrap">
-                    <button
+                    <Action
                       type="button"
                       className="nav-row-btn"
+                      title={pageLabel(p)}
+                      aria-label={pageLabel(p)}
+                      aria-expanded={financeExpanded && !compact}
                       aria-current={page === 'finance' ? 'page' : undefined}
                       onClick={() => {
-                        setFinanceExpanded((v) => !v)
+                        setCompact(false)
+                        setFinanceExpanded((v) => compact || !v)
                         if (page !== 'finance') location.hash = '#finance/ledger'
                       }}
                     >
@@ -333,7 +413,7 @@ export default function AppShell() {
                       ) : (
                         <ChevronRight className="!w-3.5 !h-3.5 text-[var(--muted)]" />
                       )}
-                    </button>
+                    </Action>
                   </div>
                   {financeExpanded && (
                     <div className="nav-proj-sub">
@@ -352,8 +432,20 @@ export default function AppShell() {
                 </div>
               )
             }
+            if (p === 'vault') {
+              return (
+                <div key={p} className="vault-links">
+                  <a href="#vault" title={pageLabel(p)} aria-label={pageLabel(p)} aria-current={page === p && !growth ? 'page' : undefined}>
+                    <Icon /><span>{pageLabel(p)}</span>
+                  </a>
+                  <a href="#vault/growth" title={growthLabel} aria-label={growthLabel} aria-current={growth ? 'page' : undefined}>
+                    <Medal /><span>{growthLabel}</span>
+                  </a>
+                </div>
+              )
+            }
             return (
-              <a key={p} href={'#' + p} aria-current={page === p ? 'page' : undefined}>
+              <a key={p} href={'#' + p} title={pageLabel(p)} aria-label={pageLabel(p)} aria-current={page === p ? 'page' : undefined}>
                 <Icon />
                 <span>{pageLabel(p)}</span>
               </a>
@@ -362,8 +454,10 @@ export default function AppShell() {
         </nav>
 
         <div className="sidebar-footer">
-          <button
+          <Action
             className="user-chip"
+            title={t('Settings', '系统设置')}
+            aria-label={t('Settings', '系统设置') + ' · ' + displayName}
             onClick={() => {
               setSettingsTab('general')
               open('settings')
@@ -375,28 +469,32 @@ export default function AppShell() {
               <small className="block truncate text-[11px]">{displayEmail}</small>
             </div>
             <Settings className="!w-3.5 !h-3.5 text-[var(--muted)]" />
-          </button>
+          </Action>
         </div>
       </aside>
 
-      <div className="app-body">
+      <div className="app-body" inert={mobileNavOpen || locked}>
         <header onDoubleClick={() => win?.toggleMaximize()}>
-          <button
+          <Action
             type="button"
             className="mobile-menu-btn"
             aria-label={t('Menu', '菜单')}
-            onClick={() => setMobileNavOpen((v) => !v)}
+            aria-controls="workspace-nav"
+            aria-expanded={mobileNavOpen}
+            onClick={e => showMenu(e.currentTarget)}
           >
             <Menu className="!w-5 !h-5" />
-          </button>
-          <button className="search" onClick={() => open('search')}>
+          </Action>
+          <Button variant="ghost" className="search" aria-label={t('Search', '搜索')} onPress={() => open('search')}>
             <Search />
             <span>{t('Search projects, notes, library, or ask AI…', '搜索项目、小记、论文，或向 AI 提问…')}</span>
+            <span className="mobile-search-label">{t('Search', '搜索')}</span>
             <kbd>Ctrl+K</kbd>
-          </button>
-          <button
+          </Button>
+          <Action
             type="button"
-            className="conn-pill"
+            aria-label={t('Account & sync', '账号与同步')}
+            className="conn-pill" data-state={error ? 'offline' : conn.mode === 'cloud' ? 'cloud' : data ? 'local' : 'pending'}
             title={t('Account & Cloud Sync Settings', '账号与云端互通设置')}
             onClick={() => {
               setSettingsTab('security')
@@ -413,20 +511,21 @@ export default function AppShell() {
                     ? t('Synced Locally', '本地已同步')
                     : t('Connecting…', '连接中…')}
             </span>
-          </button>
-          <button
+          </Action>
+          <Button variant="ghost"
             className="ai-toggle"
+            aria-label={t('AI Assistant', 'AI 助手')}
             aria-pressed={aiOpen}
-            title={t('Toggle AI Assistant (Ctrl+Shift+A)', '打开/收起 AI 助手 (Ctrl+Shift+A)')}
-            onClick={() => setAiOpen((v) => !v)}
+            aria-keyshortcuts="Control+Shift+A"
+            onPress={() => setAiOpen((v) => !v)}
           >
             <Sparkles className="!w-4 !h-4" />
             <span>{t('AI Assistant', 'AI 助手')}</span>
-          </button>
-          <button aria-label={t('Lock workspace', '锁定工作台')} title={t('Lock / Sign Out', '锁定工作台')} onClick={() => setLocked(true)}>
+          </Button>
+          <Action aria-label={t('Lock workspace', '锁定工作台')} title={t('Lock / Sign Out', '锁定工作台')} onClick={() => setLocked(true)}>
             <Lock className="!w-4 !h-4" />
-          </button>
-          <button
+          </Action>
+          <Action
             aria-label={t('Settings', '系统设置')}
             title={t('Settings (Ctrl+,)', '系统设置 (Ctrl+,)')}
             onClick={() => {
@@ -435,23 +534,23 @@ export default function AppShell() {
             }}
           >
             <Settings />
-          </button>
+          </Action>
           {win && (
             <div className="win-controls">
-              <button type="button" className="win-btn no-lift" aria-label={t('Minimize', '最小化')} onClick={() => win.minimize()}>
+              <Action type="button" className="win-btn no-lift" aria-label={t('Minimize', '最小化')} onClick={() => win.minimize()}>
                 <Minus className="!w-4 !h-4" />
-              </button>
-              <button
+              </Action>
+              <Action
                 type="button"
                 className="win-btn no-lift"
                 aria-label={maximized ? t('Restore', '还原窗口') : t('Maximize', '最大化')}
                 onClick={() => win.toggleMaximize()}
               >
                 {maximized ? <Copy className="!w-3.5 !h-3.5" /> : <Square className="!w-3.5 !h-3.5" />}
-              </button>
-              <button type="button" className="win-btn win-close no-lift" aria-label={t('Close', '关闭')} onClick={() => win.close()}>
+              </Action>
+              <Action type="button" className="win-btn win-close no-lift" aria-label={t('Close', '关闭')} onClick={() => win.close()}>
                 <X className="!w-4 !h-4" />
-              </button>
+              </Action>
             </div>
           )}
         </header>
@@ -459,9 +558,9 @@ export default function AppShell() {
         <div className="workspace-row">
           <main key={hash} className={!View?'overview':''}>
             {error && (
-              <button onClick={refresh}>
+              <Action onClick={refresh}>
                 {t('Local service unreachable — click to retry', '本地服务未响应，点击重试')}
-              </button>
+              </Action>
             )}
             {View ? (
               <Suspense fallback={<div role="status" className="route-loading" aria-label={t('Loading','加载中')}/>}>
@@ -471,7 +570,7 @@ export default function AppShell() {
               data && <DashboardPage key={data.today} data={data} refresh={refresh} onOpenAssistant={() => setAiOpen(true)} />
             )}
           </main>
-          <AIAssistantSidebar
+          {!locked && <AIAssistantSidebar
             open={aiOpen}
             close={() => setAiOpen(false)}
             aiConfig={(data as any)?.aiConfig}
@@ -479,10 +578,11 @@ export default function AppShell() {
               setSettingsTab('ai')
               open('settings')
             }}
-          />
+          />}
         </div>
       </div>
 
+      {modal === 'knowledge' && <KnowledgeHub close={() => open('')} />}
       {modal === 'search' && <CommandPalette close={() => open('')} refresh={refresh} />}
       {modal === 'settings' && (
         <SettingsModal
@@ -495,7 +595,7 @@ export default function AppShell() {
       {locked && (
         <AuthGate
           userName={displayName}
-          email={displayEmail}
+          email={accountEmail}
           hasPasscode={Boolean((data as any)?.auth?.hasPasscode)}
           cloudHost={cloudHost}
           onUnlock={() => {
@@ -505,81 +605,38 @@ export default function AppShell() {
           }}
         />
       )}
-      <nav className="mobile-tabbar" aria-label={t('Mobile Navigation', '移动端导航')}>
-        {(['home', 'finance', 'papers', 'projects'] as Page[]).map((p) => {
+      <nav
+        className="mobile-tabbar"
+        inert={mobileNavOpen || locked}
+        style={{ gridTemplateColumns: `repeat(${quickPages.length + 1}, minmax(0, 1fr))` }}
+        aria-label={t('Mobile Navigation', '移动端导航')}
+      >
+        {quickPages.map((p) => {
           const Icon = iconMap[p]
           return (
-            <a key={p} href={'#' + p} className={page === p ? 'active' : ''}>
+            <a key={p} href={'#' + p} aria-current={page === p ? 'page' : undefined} className={page === p ? 'active' : ''}>
               <Icon className="!w-5 !h-5" />
-              <span>{pageLabel(p)}</span>
+              <span>{p === 'home' ? t('Home', '总览') : pageLabel(p)}</span>
             </a>
           )
         })}
-        <button
+        <Action
           type="button"
-          className={modal === 'settings' ? 'active' : ''}
-          onClick={() => {
-            setSettingsTab('security')
-            open('settings')
-          }}
+          className={inMore || mobileNavOpen ? 'active' : ''}
+          aria-label={t('All modules', '全部模块')}
+          aria-controls="workspace-nav"
+          aria-expanded={mobileNavOpen}
+          onClick={e => showMenu(e.currentTarget)}
         >
-          <Settings className="!w-5 !h-5" />
-          <span>{t('Account', '我的')}</span>
-        </button>
+          <LayoutGrid className="!w-5 !h-5" />
+          <span>{inMore ? (growth ? growthLabel : pageLabel(page)) : t('More', '更多')}</span>
+        </Action>
       </nav>
-      {newProjOpen && (
-        <Modal title={t('New Project / Study Track', '新建项目 / 学习方向')} close={() => setNewProjOpen(false)}>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault()
-              const fd = new FormData(e.currentTarget)
-              const title = String(fd.get('title') || '').trim()
-              const category = String(fd.get('category') || 'Engineering')
-              if (!title) return
-              setBusy(true)
-              try {
-                const created = await api<{ id: number }>('projects', 'POST', {
-                  title,
-                  category,
-                  status: category === 'Study Track' ? 'learning' : 'active',
-                  progress: 0,
-                  markdown:
-                    lang === 'zh'
-                      ? `# ${title}\n## 核心目标\n- 里程碑 1\n- 里程碑 2\n## 笔记与参考\n- 关键发现`
-                      : `# ${title}\n## Core Objectives\n- Milestone 1\n- Milestone 2\n## Notes & References\n- Key findings`,
-                  nodeNotes: {},
-                  nodePositions: {},
-                })
-                setNewProjOpen(false)
-                setProjectsExpanded(true)
-                refresh()
-                location.hash = '#projects/' + created.id
-              } catch (err) {
-                failure(err)
-              } finally {
-                setBusy(false)
-              }
-            }}
-          >
-            <label>
-              {t('Project Title', '项目名称')}
-              <input name="title" autoFocus required placeholder={t('e.g. Embodied SLAM Reproduction / Modern C++20', '例如：具身 SLAM 复现 / 现代 C++20 研读')} />
-            </label>
-            <label>
-              {t('Category', '项目分类')}
-              <select name="category" defaultValue="Research">
-                <option value="Research">{t('Research', '科研课题')}</option>
-                <option value="Engineering">{t('Engineering', '工程项目')}</option>
-                <option value="Study Track">{t('Study Track', '学习专题')}</option>
-                <option value="Internship">{t('Internship', '实习实践')}</option>
-              </select>
-            </label>
-            <button className="primary" disabled={busy}>
-              {t('Create & Open Mindmap', '创建并进入思维导图')}
-            </button>
-          </form>
-        </Modal>
-      )}
+      {newProjOpen && <ProjectForm close={()=>setNewProjOpen(false)} onSaved={created=>{
+        setProjectsExpanded(true)
+        refresh()
+        location.hash='#projects/'+created.id
+      }}/>}
     </div>
   )
 }
